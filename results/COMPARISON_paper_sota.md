@@ -1,6 +1,6 @@
 # CAB1/CAB2 (EfficientNet B4 / V2M) vs. Kratochvila et al. and published methods
 
-Compiled 2026-11-09; fine-tuning sections (§2c, §3c) added 2026-11-09/10; WAFFLE (§4, §4b) added 2026-11-11; backbone-unfrozen fine-tuning rows added 2026-11-13; MLSTRUCT-FP (§5b) added 2026-11-24. Original paper: Kratochvila et al., *Recognizing and Reconstructing a Multi-Unit Floor Plan*, arXiv:2408.01526 (v2, 2026), Tables III–IV.
+Compiled 2026-11-09; fine-tuning sections (§2c, §3c) added 2026-11-09/10; WAFFLE (§4, §4b) added 2026-11-11; backbone-unfrozen fine-tuning rows added 2026-11-13; MLSTRUCT-FP (§5b) added 2026-11-24; official CubiCasa5K checkpoint, resolution, boundary and reconstruction metrics (§1b, §1c) added 2026-11-27; all-dataset table without Kratochvila et al. (§6) and paper vs. repo comparison with weaknesses (§7) added 2026-12-01. Original paper: Kratochvila et al., *Recognizing and Reconstructing a Multi-Unit Floor Plan*, arXiv:2408.01526 (v2, 2026), Tables III–IV.
 
 For one comparable 3-class view of all datasets, see [`OVERVIEW_all_datasets.md`](OVERVIEW_all_datasets.md). For related work not cited by Kratochvila et al. (Knechtel 2024, MuraNet, MitUNet, SALI-FP, new datasets) and suggested experiments, see [`LITERATURE_REVIEW.md`](LITERATURE_REVIEW.md).
 
@@ -67,11 +67,42 @@ Paper baselines on its 560-plan subset: DFPRβ 65 / 74 / 61, CubiCasa5kβ 65 / 7
 | Method | Venue | Walls IoU | Windows IoU | Doors IoU | Railings IoU | Note |
 |---|---|---|---|---|---|---|
 | CubiCasa5k multi-task (Kalervo et al.) | SCIA 2019 | **73.0** | 66.8 | 53.6 | 23.6 | raw segmentation; 12 room + 11 icon classes |
+| CubiCasa5K official checkpoint, **our evaluation** (§1c) | – | 69.4 | 65.9 | 56.9 | **29.8** | same 400 plans, inputs and labels as our rows; with 4-rotation TTA 70.4 / 66.7 / 58.4 / 30.5 |
 | FGSSNet (Norrby et al.) | arXiv 2025 | **78.3** | – | – | – | walls only (binary), 64×64 crops, wall width normalized |
 | **Ours CAB2 V2M** | – | 68.7 | **69.9** | **59.2** | **28.0** | 6 classes, full images, 10-fold pooled |
 | Ours CAB1 V2M | – | 72.8 | 67.3 | 56.2 | 27.5 | |
 
-On CubiCasa5k our best models beat the original CubiCasa5k model on windows (+3.1 IoU), doors (+5.6) and railings (+4.4). On walls they are 0.2 IoU (CAB1 V2M) to 4.3 IoU (CAB2 V2M) below it. FGSSNet's wall IoU is higher, but it solves an easier task: walls only, on crops with normalized wall width.
+Against the numbers in the CubiCasa5k paper, our best models are ahead on windows, doors and railings and 0.2–4.3 IoU behind on walls. The like-for-like comparison is the official checkpoint run through our evaluation (§1c): there **CAB1 V2M is ahead on walls (+3.4)**, **CAB2 V2M is ahead on doors (+2.3) and windows (+4.0)**, the official model is ahead on **railings (+1.8)**, and the mean of the four classes is about equal (55.9 / 56.4 vs 55.5). FGSSNet's wall IoU is higher, but it solves an easier task: walls only, on crops with normalized wall width.
+
+### 1c. Official CubiCasa5K checkpoint through our evaluation (2026-11-27)
+
+The public checkpoint (`model_best_val_loss_var.pkl`, official PyTorch network, trained on the official train split) is scored on the same 400 test plans as our models (`kfold_patch/eval_official_cubicasa5k.py`). Class mapping: Wall → walls, Railing → railings, Door / Window icons → doors / windows (icons over rooms). It has no stairs class, so "Mean 4" excludes stairs. Our models: 10 fold models pooled, no TTA. Full tables: [`fullres_boundary/SUMMARY.md`](fullres_boundary/SUMMARY.md).
+
+**Our protocol** (the ≤ 812 px inputs and labels behind every reported CubiCasa number), IoU %:
+
+| Model | Walls | Railings | Doors | Windows | Mean 4 |
+|---|---|---|---|---|---|
+| CubiCasa5K official | 69.4 | **29.8** | 56.9 | 65.9 | 55.5 |
+| CubiCasa5K official + 4-rotation TTA | 70.4 | 30.5 | 58.4 | 66.7 | 56.5 |
+| CAB1 V2M | **72.8** | 27.5 | 56.2 | 67.3 | 55.9 |
+| CAB2 V2M | 68.7 | 28.0 | **59.2** | **69.9** | **56.4** |
+| CAB1 B4 | 67.8 | 27.5 | 53.5 | 63.0 | 53.0 |
+| CubiCasa5k VGG16 (our retrain) | 63.5 | 13.9 | 42.0 | 59.8 | 44.8 |
+| DeepFloorplan (Zeng) VGG16 (our retrain) | 59.3 | 9.0 | 43.3 | 56.5 | 42.0 |
+
+**Full-resolution ground truth** (robustness check; prediction upsampled to the original mask, identical ground truth in every row): official 64.7 / 24.9 / 51.8 / 61.0 (mean 4: 50.6; at its own original-size input 63.5 / 21.5 / 50.9 / 61.3), CAB1 V2M 68.6 / 23.3 / 54.2 / 64.4 (52.6), CAB2 V2M 65.3 / 23.4 / 56.6 / 66.7 (53.0). With an anti-aliased downscale of the input (no retraining), CAB2 V2M reaches a mean 4 of 54.7.
+
+Conclusions:
+- Only the V2M models beat the official checkpoint; CAB1 B4 and CAB2 B4 are below it.
+- **Our VGG16 retrain of CubiCasa5K understates the original by 6–16 IoU per class**, so the official checkpoint, not our retrain, is the CubiCasa5K baseline to report.
+- Do not compare with the CubiCasa5K paper's own numbers in the same table: different taxonomy and evaluation resolution.
+- **Zero-shot** (3 classes, walls / openings IoU): official 69.2 / 48.4 (R3D), 57.5 / 17.9 (CVC-FP), 50.4 / 25.1 (WAFFLE); CAB2 V2M 82.1 / 55.4, 66.5 / 27.3, 54.5 / 24.0. Our models transfer clearly better, except WAFFLE openings (about equal).
+
+**Boundary metrics** (CubiCasa walls, our protocol; Boundary IoU at 3 px, boundary F1 at 2 px, clDice): official 40.2 / 75.7 / 79.1, CAB1 V2M **47.5 / 81.7 / 87.2**, CAB2 V2M 43.5 / 78.7 / 78.7. CAB1 V2M's lead on walls is larger on boundaries and connectivity than on pixel IoU. On doors and windows CAB2 V2M has the best Boundary IoU (40.4 / 38.5 vs 37.1 / 30.1).
+
+**Reconstruction** (rooms enclosed by the predicted separators vs the `model.svg` room polygons, IoU ≥ 0.5): the official checkpoint recovers rooms best (room F1 65.4 vs 57.3 for CAB1 V2M and 46.8 for CAB2 V2M; the ground-truth labels give 81.1). Part of this is due to artefacts that simple post-processing removes, such as small gaps and walls predicted as hollow double outlines. With a 7 × 7 closing and a 500 px minimum room area, the official model reaches 69.5, CAB2 V2M 65.9 and CAB1 V2M 64.7 (ground truth 81.0). Wall-graph nodes: CAB1 V2M is best (node F1 at 5 px 41.9 vs 29.9).
+
+**Resolution.** Every reported CubiCasa number is scored on the ≤ 812 px downscaled mask. Inputs were made with the pre-D-2-fix code: each side clamped independently, nearest-neighbour; see `docs/CODEBASE_AUDIT.md` D-2. Scoring at full resolution costs 3–6 walls IoU for every model, including the official one. An anti-aliased downscale at inference gains 1–2 points. Keeping the aspect ratio costs 2.5–5 points, because the models learned squashed plans. Tiled inference at the original size loses 5–9 walls IoU, because objects are then about 2× larger than in training.
 
 ---
 
@@ -350,10 +381,102 @@ Full results, protocol and caveats are in [`mlstruct/SUMMARY.md`](mlstruct/SUMMA
 - **The evaluation setup also differs:** they score at the super-resolved resolution, from a single run with no variance, against our 10 pooled fold models.
 - **Conclusion:** the numbers cannot be compared directly. The only like-for-like comparison is their full-image ablation, and there we match it. A fair claim needs their code. On MLSTRUCT-FP, where we now evaluate our models ourselves (§5b), their numbers look more plausible: we are above them on wall recall and below them on mIoU.
 
+## 6. Ours vs. the best other published results, all datasets (Kratochvila et al. excluded)
+
+Added 2026-12-01. One row per dataset and metric: our best model against the strongest published result **other than** Kratochvila et al. (their numbers are in §1a, §2a, §3a and §5b). All values are pixel-wise %. n/c = not comparable.
+
+| Dataset | Metric | Setting | **Ours (best)** | Best published SOTA (excl. Kratochvila et al.) | Δ |
+|---|---|---|---|---|---|
+| **CubiCasa5k** (400 test) | Walls IoU | in-domain | 72.8 (CAB1 V2M) | 73.0 Kalervo et al. 2019 · 69.4 official ckpt (our eval) | −0.2 / **+3.4** |
+| | Doors IoU | in-domain | **59.2** (CAB2 V2M) | 56.9 official ckpt · 53.6 Kalervo | **+2.3** |
+| | Windows IoU | in-domain | **69.9** (CAB2 V2M) | 66.8 Kalervo · 65.9 official ckpt | **+3.1** |
+| | Railings IoU | in-domain | 28.0 | 29.8 official ckpt | −1.8 |
+| | Wall Boundary IoU / clDice | in-domain | **47.5 / 87.2** | 40.2 / 79.1 official ckpt | **+7.3 / +8.1** |
+| | Room F1 (reconstruction) | in-domain | 57.3 | 65.4 official ckpt | −8.1 |
+| **R3D** (53 test) | Walls Rec | fine-tuned | 97.4 (CAB1 B4) | 98 DeepFloorplan · 95 Offset-Guided Attn (Wang & Sun 2022) · 95 Zhang et al. 2020 | −0.6 |
+| | Openings Rec | fine-tuned | **86.8** (CAB2 V2M) | 83 DeepFloorplan · 83 Wang & Sun · 82 Zhang et al. | **+3.8** |
+| | Walls IoU | fine-tuned | 93.7 (CAB1 B4) | none published ¹ | — |
+| | Mean IoU | fine-tuned | 83.2 (CAB2 V2M) | 74 Wang & Sun / Zhang et al. ² | n/c ² |
+| | Walls IoU | zero-shot | **82.1** | 69.2 official ckpt | **+12.9** |
+| **CVC-FP** (122) | Walls IoU | fine-tuned | 82.6 (CAB1 V2M) | 95.0 U-Net (Versailles-FP paper) · 94.4 Dodge et al. 2017 ³ | n/c ³ |
+| | Openings F1 / mean IoU | fine-tuned | 87.0 / 79.8 | none published | — |
+| | Walls IoU | zero-shot | **66.5** (CAB2 V2M) | 57.5 official ckpt · 29.6 Graumann et al. 2025 | **+9.0 / +36.9** |
+| **WAFFLE** (109) | Walls IoU | zero-shot | 57.6 (CAB1 V2M) | 63.2 ControlNet wall model · 48.8 CubiCasa (WAFFLE paper) | −5.6 / **+8.8** |
+| | Doors / Windows IoU | zero-shot | **14.2** / 16.3 | 9.9 / 20.2 CubiCasa (WAFFLE paper) | **+4.3** / −3.9 |
+| | Walls IoU / mean IoU | fine-tuned | 77.4 / 59.0 | none published | — |
+| **MLSTRUCT-FP** (934, bg/wall) | Wall Rec | fine-tuned | **95.8** (CAB1 V2M) | 85 Paek et al. 2025 | **+10.8** |
+| | Wall IoU | fine-tuned | 76.6 | none published | — |
+| | mIoU (bg + wall) | fine-tuned | 87.9 | 92 Paek et al. 2025 · 84 R2V / DeepFP (retrained by Paek) · 77 Pizarro et al. 2023 U-Net | −4.1 / **+3.9** / **+10.9** |
+| | Wall IoU | zero-shot | 36.0 | none published | — |
+
+¹ The other R3D papers report per-class recall ("class accuracy") only.
+² Their mIoU includes the room classes; ours is walls + openings.
+³ Secondary sources; probably the wall/background mean IoU of binary segmentation, so inflated compared with a walls-class IoU (§3b).
+
+Without Kratochvila et al., the only remaining fine-tuned CVC-FP references are not comparable, and the R3D walls IoU and MLSTRUCT-FP wall IoU columns have no other published value. On CubiCasa5k and WAFFLE nothing changes, because Kratochvila et al. are not on the official 400-plan test set and did not evaluate WAFFLE.
+
+## 7. Kratochvila et al. vs. this repo vs. the best other published result, and open weaknesses
+
+Added 2026-12-01. FT = fine-tuned, ZS = zero-shot, n/c = not comparable. All values are pixel-wise %.
+
+| Dataset | Metric | Kratochvila et al. (paper) | **This repo (best)** | Best other published | Repo vs. paper |
+|---|---|---|---|---|---|
+| **CubiCasa5k** | Walls / doors / windows IoU | 83 / 70 / 82 ᵃ | 72.8 / 59.2 / 69.9 | 73.0 / 56.9 / 66.8 | −10 / −11 / −12 ᵃ |
+| | Railings / stairs IoU | 63 / 81 ᵃ | 28.0 / 49.9 | 29.8 / – | −35 / −31 ᵃ |
+| | 5-class mean IoU | 76 ᵃ | 55.1 | – | −21 ᵃ |
+| **R3D** | Walls recall | 94 | **97.4** FT · 85.1 ZS | 98 (DeepFloorplan) | **+3.4** |
+| | Walls IoU | 90 | **93.7** FT · 82.1 ZS | – | **+3.7** |
+| | Openings recall | – | **86.8** FT | 83 | new |
+| | Mean IoU | 82 ᵇ | **83.2** FT | n/c | +1.2 ᵇ |
+| **CVC-FP** | Walls IoU / F1 | **91 / 95** | 82.6 / 90.5 FT · 66.5 ZS | n/c | **−8.4 / −4.5** |
+| | Mean IoU | **82** ᵇ | 79.8 FT | – | −2.2 ᵇ |
+| **WAFFLE** | Walls IoU | – | 77.4 FT · 57.6 ZS | 63.2 ZS | new |
+| **MLSTRUCT-FP** | Wall recall | 92 (v1) | **95.8** FT | 85 (Paek) | **+3.8** |
+| | Wall F1 / IoU | **90 / 83** (v1) | 86.7 / 76.6 FT | – | **−3.3 / −6.4** |
+| **Protocol** | Runs | 1 per dataset, splits not published | 10-fold CubiCasa; 5-fold CVC-FP / WAFFLE / MLSTRUCT-FP, with ± std | — | stronger |
+| | Training | in-domain, one model per dataset | CubiCasa → zero-shot + fine-tuned | — | different |
+
+ᵃ The paper scores a curated 560-plan subset; the repo scores the official 400-plan test set.
+ᵇ The paper does not define its "Mean" class set.
+
+**In short:** the repo matches or beats the paper on R3D and on MLSTRUCT-FP wall recall. It adds WAFFLE, zero-shot transfer, boundary and reconstruction metrics, ablations and fold variance. It is behind the paper on CVC-FP walls, on MLSTRUCT-FP wall IoU, and by a wide, unexplained margin on CubiCasa.
+
+### 7a. Weaknesses of the paper (Kratochvila et al.)
+
+- **Curated CubiCasa subset:** the headline 76 mean IoU comes from 560 refined plans, so it cannot be compared with any other CubiCasa result.
+- **"Mean" undefined:** the classes behind the R3D and CVC-FP means are not stated.
+- **No openings on R3D or CVC-FP:** so the standard comparison with DeepFloorplan's door and window class accuracy is missing.
+- **Splits not published, single run:** the CVC-FP 60/20/20 split and the R3D validation split are not listed, and no variance is reported. B4 varies by ± 14 mean IoU across our folds.
+- **MLSTRUCT-FP dropped in v2,** although it is the multi-unit benchmark and v1 leads there on wall recall and wall IoU.
+- **No cross-dataset evaluation and no WAFFLE:** every dataset gets its own model.
+- **R3D walls recall (94)** is below the DeepFloorplan family (95–98).
+
+### 7b. Weaknesses of this repo
+
+**Results gaps**
+1. **CubiCasa gap to the paper is unexplained.** Walls are about 10 IoU behind, which the curated subset may explain, but railings (−35) and stairs (−31) are behind by far more than that plausibly accounts for. No evaluation on the 560-plan subset (or an approximation of it) exists, so the gap is attributed to the subset without evidence.
+2. **CVC-FP walls are −8.4 behind the paper,** even with the backbone unfrozen. CAB2 B4 stops at epoch 4–6 in 4 of 5 folds, which points to a training or early-stopping problem. The full LR 1e-4 run suggested by one fold (§3c) was never done.
+3. **MLSTRUCT-FP wall IoU is −6.4 behind v1,** due to over-segmentation (precision 75–79%). The threshold fix was tested on one split only (§5b).
+4. **WAFFLE openings stay at 37–42 IoU;** unfreezing did not help and there is no diagnosis.
+5. **Room recovery trails the official CubiCasa5K checkpoint** (room F1 57 vs 65) despite better masks (§1c).
+
+**Methodology risks**
+
+6. **D-2 resolution bug:** the CubiCasa TFRecords squash plans to ≤ 812 px without keeping the aspect ratio. All CubiCasa numbers are scored on these masks, and full-resolution scoring costs 3–6 walls IoU. The data has not been rebuilt and the models have not been retrained.
+7. **The loss ablation contradicts the paper** (focal loss + AWL alone is better), but it rests on one seed, and the champions come from a different training run.
+8. **Test leakage in hyperparameter choice:** the CVC-FP fine-tuning LR was chosen after seeing pooled test scores, and WAFFLE and the unfrozen runs reused it.
+9. **Fine-tuned results rest on few runs:** one starting fold model per combination, and a single 53-plan R3D test split. Differences under about 1 point, and model rankings, are not meaningful.
+10. **No like-for-like protocol with the paper:** no in-domain training from scratch per dataset, no ImageNet-only baseline, and no check of how much CubiCasa accuracy the fine-tuned models lose.
+11. **B4 is unstable** (± 14 mean IoU across folds on CubiCasa), so B4 rows that win on R3D and WAFFLE may be lucky folds.
+12. **Paek et al.'s 0.96 CubiCasa claim is not resolved;** it is argued down from inconsistencies in their tables (§5), not reproduced.
+
+**Suggested order of work:** rebuild the CubiCasa data with the D-2 fix and evaluate on a curated subset (settles 1 and 6); the CVC-FP LR 1e-4 run and an early-stopping fix (2); a second seed for the loss ablation (7); a threshold or post-processing step for MLSTRUCT-FP and room recovery (3, 5).
+
 ---
 
 ## Summary
 
+- **Official CubiCasa5K checkpoint, same evaluation (§1c, 2026-11-27):** CAB1 V2M beats it on walls (72.8 vs 69.4), and CAB2 V2M beats it on doors (59.2 vs 56.9) and windows (69.9 vs 65.9). It is ahead on railings (29.8 vs 28.0), and the 4-class mean is about equal. Our models transfer zero-shot much better (R3D walls 82.1 vs 69.2), but the official model recovers more rooms from its predictions (room F1 65.4 vs 57.3; 69.5 vs 65.9 after simple cleanup).
 - **Best combination zero-shot: CAB2 + EfficientNetV2M.** It has the best mean IoU on every dataset (CubiCasa5k 55.1, R3D test 68.7, CVC-FP 46.9) and by far the smallest variance between folds on R3D and CVC-FP (mIoU std ≤ 0.4 points, against 4–11 for B4). CAB1 V2M is close and slightly better on CubiCasa walls. CAB2 B4 is consistently the weakest.
 - **Against Kratochvila et al.:** our numbers are lower everywhere. On CubiCasa this mostly reflects the full, noisier test set (400 plans) against their curated 560-plan subset. On R3D and CVC-FP it is zero-shot against in-domain training. The R3D gap is small (walls IoU 82 vs 90). The CVC-FP gap is larger (66 vs 91), as expected given its scanned, stylistically different plans.
 - **Against SOTA:** on CubiCasa5k, the openings and railing classes improve over the original CubiCasa5k model. On R3D, zero-shot performance beats in-domain DeepLabV3+/PSPNet on openings but stays below DeepFloorplan-family methods. On CVC-FP, ours is the strongest zero-shot result found, far above the only other one.

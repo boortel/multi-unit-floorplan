@@ -1,0 +1,31 @@
+{
+ "source": "oracle",
+ "close": 7,
+ "min_room": 500,
+ "folds": {
+  "gt": {
+   "sums": {
+    "rooms_pred": 3649,
+    "rooms_gt": 4351,
+    "rooms_matched": 3239,
+    "rooms_iou_sum": 3025.3519066372223,
+    "nodes_pred": 20590,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 20590,
+    "nodes_matched_10": 20590
+   },
+   "metrics": {
+    "room_prec": 0.8876404494382022,
+    "room_rec": 0.7444265686049184,
+    "room_f1": 0.80975,
+    "room_miou_matched": 0.9340388720707695,
+    "node5_prec": 1.0,
+    "node5_rec": 1.0,
+    "node5_f1": 1.0,
+    "node10_prec": 1.0,
+    "node10_rec": 1.0,
+    "node10_f1": 1.0
+   }
+  }
+ }
+}

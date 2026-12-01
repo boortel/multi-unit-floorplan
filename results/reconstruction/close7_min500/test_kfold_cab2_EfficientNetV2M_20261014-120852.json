@@ -1,0 +1,247 @@
+{
+ "source": "data/predictions/cubicasa/test_kfold_cab2_EfficientNetV2M_20261014-120852",
+ "close": 7,
+ "min_room": 500,
+ "folds": {
+  "fold0": {
+   "sums": {
+    "rooms_pred": 3160,
+    "rooms_gt": 4351,
+    "rooms_matched": 2449,
+    "rooms_iou_sum": 2190.9058219391222,
+    "nodes_pred": 78218,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 12931,
+    "nodes_matched_10": 17032
+   },
+   "metrics": {
+    "room_prec": 0.775,
+    "room_rec": 0.5628591128476212,
+    "room_f1": 0.6521102383171349,
+    "room_miou_matched": 0.89461242218829,
+    "node5_prec": 0.16532000306834743,
+    "node5_rec": 0.6280233122875182,
+    "node5_f1": 0.261739940085823,
+    "node10_prec": 0.2177503899358204,
+    "node10_rec": 0.8271976687712482,
+    "node10_f1": 0.34474941300299566
+   }
+  },
+  "fold1": {
+   "sums": {
+    "rooms_pred": 2922,
+    "rooms_gt": 4351,
+    "rooms_matched": 2313,
+    "rooms_iou_sum": 2067.0284713392575,
+    "nodes_pred": 77349,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 12577,
+    "nodes_matched_10": 16665
+   },
+   "metrics": {
+    "room_prec": 0.7915811088295688,
+    "room_rec": 0.5316019305906688,
+    "room_f1": 0.636051148081947,
+    "room_miou_matched": 0.893656926649052,
+    "node5_prec": 0.16260068003464814,
+    "node5_rec": 0.6108305002428364,
+    "node5_f1": 0.25683333503507283,
+    "node10_prec": 0.21545204204320675,
+    "node10_rec": 0.809373482272948,
+    "node10_f1": 0.3403138688367249
+   }
+  },
+  "fold2": {
+   "sums": {
+    "rooms_pred": 3141,
+    "rooms_gt": 4351,
+    "rooms_matched": 2463,
+    "rooms_iou_sum": 2200.260918403142,
+    "nodes_pred": 76137,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 13132,
+    "nodes_matched_10": 17066
+   },
+   "metrics": {
+    "room_prec": 0.7841451766953199,
+    "room_rec": 0.5660767639623075,
+    "room_f1": 0.6575013347570742,
+    "room_miou_matched": 0.8933255860345685,
+    "node5_prec": 0.1724785583881687,
+    "node5_rec": 0.6377853326857698,
+    "node5_f1": 0.27152708137334974,
+    "node10_prec": 0.22414857428057317,
+    "node10_rec": 0.8288489558037883,
+    "node10_f1": 0.3528694159851954
+   }
+  },
+  "fold3": {
+   "sums": {
+    "rooms_pred": 2998,
+    "rooms_gt": 4351,
+    "rooms_matched": 2410,
+    "rooms_iou_sum": 2157.109267879884,
+    "nodes_pred": 69780,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 13024,
+    "nodes_matched_10": 16879
+   },
+   "metrics": {
+    "room_prec": 0.8038692461641094,
+    "room_rec": 0.5538956561709951,
+    "room_f1": 0.655871547149272,
+    "room_miou_matched": 0.8950660862572133,
+    "node5_prec": 0.18664373746059043,
+    "node5_rec": 0.632540067994172,
+    "node5_f1": 0.28823724687396257,
+    "node10_prec": 0.24188879335053023,
+    "node10_rec": 0.8197668771248179,
+    "node10_f1": 0.3735531702998783
+   }
+  },
+  "fold4": {
+   "sums": {
+    "rooms_pred": 3111,
+    "rooms_gt": 4351,
+    "rooms_matched": 2473,
+    "rooms_iou_sum": 2216.9964646973513,
+    "nodes_pred": 73622,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 13313,
+    "nodes_matched_10": 16969
+   },
+   "metrics": {
+    "room_prec": 0.7949212471873995,
+    "room_rec": 0.5683750861870834,
+    "room_f1": 0.6628249798981506,
+    "room_miou_matched": 0.8964805761008294,
+    "node5_prec": 0.18082909999728342,
+    "node5_rec": 0.6465760077707625,
+    "node5_f1": 0.2826179255296565,
+    "node10_prec": 0.23048816929722094,
+    "node10_rec": 0.8241379310344827,
+    "node10_f1": 0.36023011930539633
+   }
+  },
+  "fold5": {
+   "sums": {
+    "rooms_pred": 2985,
+    "rooms_gt": 4351,
+    "rooms_matched": 2417,
+    "rooms_iou_sum": 2166.8667128084044,
+    "nodes_pred": 74174,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 13230,
+    "nodes_matched_10": 16893
+   },
+   "metrics": {
+    "room_prec": 0.809715242881072,
+    "room_rec": 0.5555044817283383,
+    "room_f1": 0.6589422028353326,
+    "room_miou_matched": 0.8965108451834524,
+    "node5_prec": 0.17836438644268882,
+    "node5_rec": 0.6425449247207382,
+    "node5_f1": 0.2792199569456756,
+    "node10_prec": 0.2277482675870251,
+    "node10_rec": 0.8204468188440991,
+    "node10_f1": 0.3565277953653286
+   }
+  },
+  "fold6": {
+   "sums": {
+    "rooms_pred": 3237,
+    "rooms_gt": 4351,
+    "rooms_matched": 2551,
+    "rooms_iou_sum": 2275.8775647587927,
+    "nodes_pred": 77249,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 13299,
+    "nodes_matched_10": 17199
+   },
+   "metrics": {
+    "room_prec": 0.7880753784368242,
+    "room_rec": 0.5863019995403356,
+    "room_f1": 0.6723774380600949,
+    "room_miou_matched": 0.8921511425945875,
+    "node5_prec": 0.17215756838276225,
+    "node5_rec": 0.6458960660514813,
+    "node5_f1": 0.2718547818354644,
+    "node10_prec": 0.22264365881758988,
+    "node10_rec": 0.8353084021369597,
+    "node10_f1": 0.35157759175788794
+   }
+  },
+  "fold7": {
+   "sums": {
+    "rooms_pred": 3281,
+    "rooms_gt": 4351,
+    "rooms_matched": 2593,
+    "rooms_iou_sum": 2308.0328304752784,
+    "nodes_pred": 76353,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 13244,
+    "nodes_matched_10": 17035
+   },
+   "metrics": {
+    "room_prec": 0.7903078329777506,
+    "room_rec": 0.5959549528843944,
+    "room_f1": 0.6795073375262055,
+    "room_miou_matched": 0.8901013615407938,
+    "node5_prec": 0.1734574934842115,
+    "node5_rec": 0.6432248664400194,
+    "node5_f1": 0.27323272438443214,
+    "node10_prec": 0.22310845677314578,
+    "node10_rec": 0.827343370568237,
+    "node10_f1": 0.3514436318248868
+   }
+  },
+  "fold8": {
+   "sums": {
+    "rooms_pred": 3042,
+    "rooms_gt": 4351,
+    "rooms_matched": 2399,
+    "rooms_iou_sum": 2136.525661589006,
+    "nodes_pred": 85528,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 12896,
+    "nodes_matched_10": 16913
+   },
+   "metrics": {
+    "room_prec": 0.7886259040105194,
+    "room_rec": 0.5513675017237417,
+    "room_f1": 0.648992290004058,
+    "room_miou_matched": 0.8905901048724494,
+    "node5_prec": 0.15078103077354785,
+    "node5_rec": 0.6263234579893152,
+    "node5_f1": 0.24305018941178688,
+    "node10_prec": 0.19774810588345337,
+    "node10_rec": 0.8214181641573579,
+    "node10_f1": 0.3187583633313858
+   }
+  },
+  "fold9": {
+   "sums": {
+    "rooms_pred": 3197,
+    "rooms_gt": 4351,
+    "rooms_matched": 2504,
+    "rooms_iou_sum": 2234.3297997526865,
+    "nodes_pred": 81048,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 12988,
+    "nodes_matched_10": 16991
+   },
+   "metrics": {
+    "room_prec": 0.7832342821395057,
+    "room_rec": 0.5754998850838887,
+    "room_f1": 0.6634870164281929,
+    "room_miou_matched": 0.8923042331280697,
+    "node5_prec": 0.16025071562530846,
+    "node5_rec": 0.6307916464303059,
+    "node5_f1": 0.25557370274897184,
+    "node10_prec": 0.20964120027637942,
+    "node10_rec": 0.8252064108790675,
+    "node10_f1": 0.3343434542198784
+   }
+  }
+ }
+}

@@ -14,7 +14,9 @@ import tensorflow as tf
 AGG_WALL = np.array([[1, 0], [0, 1], [1, 0], [1, 0], [1, 0], [1, 0]], np.float32)  # walls vs everything else
 # Tiles per forward pass. CAB2 B4 (UNet3+ decoder, 32-512 filters at full-scale skips) crashes with
 # CUDA_ERROR_ILLEGAL_ADDRESS at 8 x 768^2 and needs ~2x the memory of the V2M models, so it runs one tile at a time.
-TILE_BATCH = {('cab2', 'EfficientNetB4'): 1}
+# Zeng VGG16 (CubiCasa 6-class checkpoints) never returns from an 8 x 768^2 batch on the GPU (fine on the CPU and at
+# batch 1 / 2; 2026-11-27), so it also runs one tile at a time.
+TILE_BATCH = {('cab2', 'EfficientNetB4'): 1, ('zeng', 'VGG16'): 1}
 
 
 def tile_batch(model_name, backbone, default=8):

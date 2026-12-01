@@ -1,0 +1,31 @@
+{
+ "source": "data/predictions/cubicasa/official_cubicasa5k",
+ "close": 7,
+ "min_room": 500,
+ "folds": {
+  "fold0": {
+   "sums": {
+    "rooms_pred": 3082,
+    "rooms_gt": 4351,
+    "rooms_matched": 2584,
+    "rooms_iou_sum": 2323.3284887663026,
+    "nodes_pred": 64431,
+    "nodes_gt": 20590,
+    "nodes_matched_5": 12694,
+    "nodes_matched_10": 16867
+   },
+   "metrics": {
+    "room_prec": 0.8384166125892277,
+    "room_rec": 0.5938864628820961,
+    "room_f1": 0.6952778151486614,
+    "room_miou_matched": 0.8991209321851016,
+    "node5_prec": 0.19701696388384474,
+    "node5_rec": 0.6165128703254007,
+    "node5_f1": 0.2986085790569389,
+    "node10_prec": 0.26178392388756966,
+    "node10_rec": 0.8191840699368625,
+    "node10_f1": 0.39677256207289957
+   }
+  }
+ }
+}

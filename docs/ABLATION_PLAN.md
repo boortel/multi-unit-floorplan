@@ -1,6 +1,6 @@
 # Ablation plan: CAB1 + CAB2 champions, no retraining
 
-Status (2026-11-26): **everything has run.** The inference-time ablation (screen and main phase), the loss ablation by retraining (§9, §13) and the idle-latency benchmark are done and committed. Results are in `results/ablation_inference/SUMMARY_main.md` and `results/loss_ablation/SUMMARY.md`; the latest status is §12–13. The final write-up (§8.3 item 4) is [`results/ABLATION_inference.md`](../results/ABLATION_inference.md) (2026-11-26). Sections 1–11 are kept as the plan and log at the time they were written.
+Status (2026-11-26): **everything has run.** The inference-time ablation (screen and main phase), the loss ablation by retraining (§9, §13) and the idle-latency benchmark are done and committed. Results are in `results/ablation_inference/SUMMARY_main.md` and `results/loss_ablation/SUMMARY.md`; the latest status is §12–13. The final write-up (§8.3 item 4) is [`results/ABLATION_inference.md`](../results/ABLATION_inference.md) (2026-11-26). Sections 1–11 are kept as the plan and log at the time they were written. **Deferred follow-up (2026-11-26):** a retrained AC / attention ablation (15 runs, ≈ 105 GPU-h), see `results/ABLATION_inference.md` §7.
 
 Original status: **plan only, nothing run yet.** Revised 2026-11-17. Scope agreed with the user: study **only the current best models**, with **the setup that produced the current best results**, and **no retraining**.
 

@@ -88,6 +88,8 @@ Our rows were recomputed from the pooled 10-fold test confusion matrices with SA
 The official checkpoint's other numbers: Boundary IoU (the boundary-band metric) 55.5, boundary F1 at 0.5% tolerance 88.9, wall clDice 85.8.
 → **Comparison:** under SALI-FP's protocol, the official CubiCasa5K model scores **higher** than its own paper reported (doors 61.8 vs 53.6, windows 72.0 vs 66.8). With the same class mapping, our best model is **0.7 points ahead on walls** (CAB1 V2M 72.4 vs 71.7) but **2.6 points behind on doors and 2.1 on windows** (CAB2 V2M 59.2 / 69.9 vs 61.8 / 72.0). Our claim "we beat CubiCasa5K on doors and windows" therefore holds only against the numbers in the CubiCasa5K paper. The remaining differences (canvas size, rasterization) call for running the checkpoint through **our** evaluation (§3, experiment 2). The table also shows that multimodal LLM parsers are not yet competitive for pixel segmentation.
 
+**Update 2026-11-27: the checkpoint through our evaluation** (§3, experiment 2; `COMPARISON_paper_sota.md` §1c). With our inputs, labels and class mapping, the official checkpoint scores walls 69.4, railings 29.8, doors 56.9, windows 65.9 (with 4-rotation TTA 70.4 / 30.5 / 58.4 / 66.7). CAB1 V2M is ahead on walls (+3.4) and CAB2 V2M on doors (+2.3) and windows (+4.0); the official model is ahead on railings (+1.8). The same checkpoint scores higher on doors and windows under SALI-FP's protocol, so the difference comes from the protocol (1024² aspect-preserving canvas, rasterization), not from the model. So the "beats CubiCasa5K on doors and windows" claim **holds for CAB2 V2M** when both models are scored the same way.
+
 ### 1.3 Datasets we do not use
 
 | Dataset | Content | Size | Access | Used by | Relevance |
@@ -117,6 +119,7 @@ Our column uses the current best results from [`OVERVIEW_all_datasets.md`](OVERV
 | R3D walls IoU / mean IoU (walls + openings), in-domain | Kratochvila et al. 90 / 82 | 93.7 (CAB1 B4) / 83.2 (CAB2 V2M), fine-tuned, unfrozen | **Ahead** of Kratochvila et al.; Knechtel reports no class IoU |
 | CubiCasa5k wall IoU | MuraNet 78.4, FGSSNet 78.3, MiT-UNet 77.2 (walls-only models) | 72.8 (CAB1 V2M) | **5–6 points behind** walls-only models |
 | CubiCasa5k Boundary / door / window IoU, SALI-FP class mapping | Official CubiCasa5K checkpoint 71.7 / 61.8 / 72.0 | 72.4 (CAB1 V2M) / 59.2 / 69.9 (CAB2 V2M) | **Walls +0.7; doors −2.6; windows −2.1** (resolution still differs) |
+| CubiCasa5k walls / doors / windows IoU, official checkpoint through **our** evaluation | 69.4 / 56.9 / 65.9 (TTA 70.4 / 58.4 / 66.7) | 72.8 (CAB1 V2M) / 59.2 / 69.9 (CAB2 V2M) | **Ahead on all three** (railings −1.8); room recovery behind (F1 57.3 vs 65.4) |
 | CubiCasa5k, Paek et al. | 0.96 4-class mIoU | 0.736 | Not credible / not comparable (comparison doc §5) |
 | MLSTRUCT-FP walls | Paek ≈ 85–86 IoU (implied), recall 85, mIoU 92; v1 CAB: IoU 81–83 †, recall 92 † | 76.6 IoU / 95.8 recall / 87.9 mIoU (CAB1 V2M, fine-tuned, s40, 5-fold CV; [`mlstruct/SUMMARY.md`](mlstruct/SUMMARY.md)) | **Recall ahead, IoU/mIoU 4–6 points behind** (precision 79%) |
 | CVC-FP zero-shot walls IoU | Graumann 2025: 29.6 | 66.5 (CAB2 V2M) | **Far ahead** |
@@ -140,19 +143,38 @@ None of the newly reviewed papers report CVC-FP or WAFFLE results. The CVC-FP an
      - Report wall IoU / recall / F1, plus bg+wall mIoU and overall accuracy, to match Paek's table.
      - Run zero-shot from the CubiCasa5k folds, then fine-tune with the same protocol as R3D/CVC-FP (unfrozen).
    - *Effort:* data download, `datasets/mlstructfp_extract.py` (needs `MLStructFP` + `fp.json`), and a tiling wrapper in the evaluation.
-2. **Run the official CubiCasa5K checkpoint through our evaluation (cheap, high value).** SALI-FP shows it scores 61.8 / 72.0 on doors / windows under another protocol, above our models. Running the public PyTorch checkpoint on our 400-plan test with our class mapping would settle whether our "beats CubiCasa5K on openings" claim holds. Also report it with our 3-class mapping on R3D, CVC-FP and WAFFLE (zero-shot), where we currently only have the WAFFLE paper's numbers.
+2. **Run the official CubiCasa5K checkpoint through our evaluation (cheap, high value).** SALI-FP shows it scores 61.8 / 72.0 on doors / windows under another protocol, above our models. Running the public PyTorch checkpoint on our 400-plan test with our class mapping would settle whether our "beats CubiCasa5K on openings" claim holds. Also report it with our 3-class mapping on R3D, CVC-FP and WAFFLE (zero-shot). Those three datasets are fully evaluated for our models and for our retrained CubiCasa5K VGG16 baseline (10 fold models, `COMPARISON_paper_sota.md` §2–§4); what is missing is only the *official* checkpoint, for which we have just the WAFFLE paper's numbers. *Status 2026-11-27: done* (`kfold_patch/eval_official_cubicasa5k.py` → `results/official_cubicasa5k/`, `COMPARISON_paper_sota.md` §1c). On our protocol: walls 69.4, railings 29.8, doors 56.9, windows 65.9. CAB1 V2M is ahead on walls and CAB2 V2M on doors and windows; the official model is ahead on railings. Zero-shot walls / openings: R3D 69.2 / 48.4, CVC-FP 57.5 / 17.9, WAFFLE 50.4 / 25.1; ours transfer better except WAFFLE openings.
 3. **Close the wall gap on CubiCasa5k (diagnostic).** Walls-only models reach 77–78 IoU and ours 69–73. Three checks would locate the cause:
    - **Input resolution:** MuraNet uses 1536², and FGSSNet uses crops. Evaluate our models at a higher resolution or tiled.
    - **Class competition:** wall IoU of the same model with railings merged into walls, which is also SALI-FP's "Boundary" definition and directly comparable to 71.7.
    - **A walls-only CAB head trained on the same folds.**
 
    If resolution explains most of it, tiled inference (needed for MLSTRUCT-FP anyway) also improves CubiCasa.
-4. **Add boundary-aware metrics.** Boundary IoU, boundary F1 at fixed tolerances and wall clDice are now reported by SALI-FP and MitUNet. They matter more than pixel IoU for vectorization and 3D reconstruction, which is the goal of our paper. They need predicted masks, not just confusion matrices, so add them to `evaluate.py` and re-run the saved fold models.
+
+   *Status 2026-11-26:*
+   - **Class competition: ruled out.** Merging railings into walls (from the stored confusion matrices) changes pooled wall IoU by −0.7 to +0.5 for our models (CAB1 V2M 72.8 → 72.4) and lowers it by about 1.9 for the VGG16 baselines.
+   - **Resolution: likely cause.** The CubiCasa TFRecords downscale every plan to ≤ 812 px with nearest-neighbour interpolation of the *image* (`kfold_patch/floorplans_kfold.py:221-225`); 99% of the test plans are downscaled (median ×0.52, 10th percentile ×0.31), and all metrics are scored against the downscaled mask. The TFRecords also predate the D-2 fix, so each side was clamped independently and the aspect ratio was not kept (`docs/CODEBASE_AUDIT.md` D-2).
+     *Done 2026-11-27* ([`fullres_boundary/SUMMARY.md`](fullres_boundary/SUMMARY.md) §2), inference only:
+     - Scoring at full resolution costs 3–6 walls IoU for every model, the official checkpoint included.
+     - An anti-aliased downscale gains 1–2 points.
+     - Keeping the aspect ratio costs 2.5–5 points.
+     - Tiled inference at the original size loses 5–9 walls IoU, because objects are about 2× larger than in training.
+     
+     So resolution explains part of the gap, but only retraining (anti-aliased, aspect-kept, or at ~1,600 px) can recover it. Retraining is deferred.
+   - **Deferred (needs retraining, not run for now):** retraining with area downscaling and/or a larger input size (≈ 15–40 GPU-h for fold 0 of CAB1 + CAB2; TFRecords at ~1,600 px need ~80 GB, more than the free disk), and a walls-only head (2 models × 5 folds, ≈ 70 GPU-h).
+4. **Add boundary-aware metrics.** Boundary IoU, boundary F1 at fixed tolerances and wall clDice are now reported by SALI-FP and MitUNet. They matter more than pixel IoU for vectorization and 3D reconstruction, which is the goal of our paper. They need predicted masks, not just confusion matrices, so add them to `evaluate.py` and re-run the saved fold models. *Status 2026-11-27: done* (`kfold_patch/boundary_metrics.py`; CubiCasa, zero-shot, fine-tuned and MLSTRUCT-FP in [`fullres_boundary/SUMMARY.md`](fullres_boundary/SUMMARY.md) §3). On CubiCasa walls, CAB1 V2M leads on Boundary IoU at 3 px (47.5 vs 40.2 official), boundary F1 at 2 px (81.7 vs 75.7) and clDice (87.2 vs 79.1). The Boundary IoU band of 2 % of the diagonal equals plain IoU at this resolution, so report d = 3 px.
 5. **R2V / LIFULL.** This is the most-used benchmark we lack (Zeng, OGA, DLAK, Knechtel, Paek, VectorFloorSeg), and walls + openings recall is comparable across all of them. It requires an NII-IDR data application, so start the request early. Report fine-tuned wall and opening recall to match Knechtel Table 4.
 6. **Floor Plan CIS (Zenodo, 500 plans).** A cheap zero-shot and fine-tuned wall test in a new drawing style and region. It is directly comparable with MitUNet (bg+wall mIoU 88.8, Boundary IoU 85.9). Note their numbers are on a validation split; we would use 5-fold CV as for CVC-FP.
 7. **Evaluate the reconstruction stage, not only segmentation.** The title of Kratochvila et al. promises reconstruction, but every number we report is pixel segmentation. Options:
    - room / corner / angle F1 with the Raster2Seq evaluator on CubiCasa5k, to compare with Raster2Seq, RoomFormer and the CubiCasa5K polygons;
    - wall-graph or vector-level metrics on R3D and MLSTRUCT-FP.
+
+   *Status 2026-11-27: done* (`kfold_patch/eval_reconstruction.py` → `results/reconstruction/`, [`fullres_boundary/SUMMARY.md`](fullres_boundary/SUMMARY.md) §4). It measures rooms recovered from the predicted separators (IoU ≥ 0.5 against the `model.svg` room polygons) and wall-graph nodes. Our models predict no room types, so Raster2Seq-style room-type F1 is not possible.
+   - Room F1: official checkpoint 65.4, CAB1 V2M 57.3, CAB2 V2M 46.8; ground-truth labels 81.1.
+   - With a 7 × 7 closing and a 500 px minimum room area: 69.5 / 64.7 / 65.9; ground truth 81.0.
+   - CAB2 V2M's low default score comes from walls predicted as hollow double outlines.
+   - Wall-graph node F1 at 5 px: CAB1 V2M 41.9 vs official 29.9.
+   - At the room level our models stay below the official checkpoint, which is a negative result to report.
 8. **DeepFP-style post-processing on R3D** (closing, hole filling, one class per room region). Knechtel reports +1 to +6 points per class from it. It is cheap, and it is the standard in R3D comparisons.
 9. **MSD (lower priority).** It is useful mainly as a large multi-unit *structural* benchmark (load-bearing walls). The images are rasterized from vector data, so it measures layout understanding, not robustness to drawing style.
 

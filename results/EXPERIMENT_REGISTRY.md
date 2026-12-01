@@ -1,7 +1,7 @@
 # Experiment Registry
 
 **Project:** Multi-Unit Floorplan Segmentation · CubiCasa5k, R3D, CVC-FP, WAFFLE, MLSTRUCT-FP  
-**Last Updated:** November 26, 2026
+**Last Updated:** November 27, 2026
 
 ---
 
@@ -23,6 +23,9 @@ results/
 ├── threshold_tuning/     Validation-tuned decision thresholds for fine-tuned runs (stopped, partial), SUMMARY.md (§5c)
 ├── loss_ablation/        Loss ablation by retraining (folds 0–4), SUMMARY.md (§5d)
 ├── ablation_inference/   Inference-time component ablation (no retraining), SUMMARY_{screen,main}.md (§5d)
+├── official_cubicasa5k/  Official CubiCasa5K checkpoint through our evaluation, all sets and protocols (§5e)
+├── fullres_boundary/     Resolution diagnostics + boundary metrics per run / fold, SUMMARY.md, HANDOVER.md (§5e)
+├── reconstruction/       Room recovery and wall-graph nodes (CubiCasa test); close7_min500/ = sensitivity (§5e)
 ├── archive/               Pre-audit, baseline, and intermediate snapshots
 │   ├── optuna_backups/    Stale Optuna DB snapshots (Sep 14, superseded by root *.db)
 │   └── results_snapshot_20260907.zip
@@ -197,6 +200,28 @@ Plan, log and results: [`docs/ABLATION_PLAN.md`](../docs/ABLATION_PLAN.md).
 * **Loss ablation by retraining** (folds 0–4, 20 runs). `kfold_patch/loss_ablation/`, `scripts/run_loss_ablation.sh`, `kfold_patch/eval_loss_ablation.py` → `loss_ablation/SUMMARY.md`. Models: `models/{cab1,cab2}_lossabl_*`.
   * The extra loss terms do not help: focal + AWL only is +0.7 (CAB1) and +1.65 (CAB2, 5/5 folds) mIoU (fg) over the champion.
 * **Write-up:** [`ABLATION_inference.md`](ABLATION_inference.md) (Nov 26) covers both studies, compares them with the supplement's original ablation tables, and lists the paper-vs-code differences.
+
+## 5e. Official checkpoint, resolution, boundary and reconstruction (Nov 25–27, 2026)
+
+All inference only, no retraining. Summary: `kfold_patch/summarize_fullres_boundary.py` → [`fullres_boundary/SUMMARY.md`](fullres_boundary/SUMMARY.md); log of the work: [`fullres_boundary/HANDOVER.md`](fullres_boundary/HANDOVER.md). Discussed in `COMPARISON_paper_sota.md` §1c.
+
+The scripts:
+* **Official CubiCasa5K checkpoint:** `kfold_patch/eval_official_cubicasa5k.py`, run in a separate PyTorch venv. The official network code is in `data/cubicasa5k/official_src/`, the checkpoint is `data/cubicasa5k/model_best_val_loss_var.pkl`. Protocols: `std` (our inputs and labels), `orig` (original size), `stdfull` (std input, full-resolution mask), each ± 4-rotation TTA. Also zero-shot on R3D, CVC-FP and WAFFLE. Output: `official_cubicasa5k/*.json`.
+* **Resolution + boundary metrics:** `scripts/run_fullres_boundary.sh` runs a 174-job GPU queue that skips finished jobs; env `GPUS`, `LANES_PER_GPU`, `BOUNDARY_WORKERS`, `SKIP`.
+  * `kfold_patch/eval_cubicasa_fullres.py` does one CubiCasa fold: std check against the stored matrices, full-resolution scoring, anti-aliased and aspect-kept inputs, tiled original size, boundary sums. `--save-pred` saves label maps to `data/predictions/cubicasa/`.
+  * `kfold_patch/eval_boundary_cross.py` handles zero-shot and fine-tuned runs, including MLSTRUCT-FP s40.
+  * The metrics are in `kfold_patch/boundary_metrics.py`: Boundary IoU at 1 px, 3 px and 2 % of the diagonal; boundary F1 at 2 and 5 px; clDice.
+  * All jobs reproduce the stored confusion matrices to ≤ 0.052 % of pixels.
+* **Reconstruction:** `kfold_patch/eval_reconstruction.py` (CPU) measures rooms enclosed by the predicted separators against the `model.svg` polygons (IoU ≥ 0.5) and wall-graph nodes at 5 / 10 px. `--close`, `--min-room` set the post-processing.
+* `kfold_patch/dump_eval_inputs.py` writes `data/eval_cache/*.npz`: the exact inputs and labels of the reported numbers.
+
+Notes:
+* The CubiCasa TFRecords predate the D-2 fix: each side was clamped to 812 px independently, nearest-neighbour (`docs/CODEBASE_AUDIT.md` D-2).
+* Zeng VGG16 needs tile batch 1 on the GPU (`TILE_BATCH`). At batch 8 the forward pass never returns.
+
+Headline:
+* CAB1 V2M beats the official checkpoint on walls (72.8 vs 69.4) and CAB2 V2M on doors and windows (59.2 / 69.9 vs 56.9 / 65.9). The official checkpoint is ahead on railings and on room recovery (room F1 65.4 vs 57.3).
+* Full-resolution scoring costs 3–6 walls IoU; tiling at the original size harms.
 
 ---
 

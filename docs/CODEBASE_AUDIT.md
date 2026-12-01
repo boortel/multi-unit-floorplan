@@ -384,6 +384,8 @@ w = int(image.shape[1] * scale)
 
 **Retrain impact estimate:** **+0.3–1.0% on elongated plans** — Only affects images where h ≠ w and max(h,w) > 812. Impact proportional to how many training images are significantly non-square.
 
+**Update 2026-11-26: the fix never reached the CubiCasa5k models.** The code was fixed, but the CubiCasa TFRecords (`data/tfrecords/cubicasa5k/*.tfrecords`) were written on 2026-08-12 and never rebuilt, so every CubiCasa model (trained Oct 2026) was trained *and* tested on squashed plans: each side clamped to 812 independently, nearest neighbour. On the test set 342 of 400 plans become 812 × 812. Rebuilding the test inputs with the pre-fix code reproduces the stored fold matrices (identical ground-truth class totals; prediction matrices within 0.0007% of pixels), with the D-2 code it does not. All reported CubiCasa numbers therefore use the squashed protocol. The cross-dataset TFRecords (R3D / CVC-FP / WAFFLE, 2026-11) are not affected. Effect of the aspect distortion, the aliasing of the nearest-neighbour downscale and full-resolution scoring, measured without retraining: `results/fullres_boundary/SUMMARY.md` §2. Fixing it properly means rebuilding the TFRecords and retraining.
+
 ---
 
 ## 4. Model Architecture Issues

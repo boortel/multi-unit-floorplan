@@ -1,12 +1,12 @@
 # CAB1 / CAB2 across all datasets: overview and SOTA comparison
 
-Compiled 2026-11-11; fine-tuning with the backbone unfrozen added 2026-11-13; MLSTRUCT-FP (bg / wall, separate table in §2) added 2026-11-24. One comparable view of everything in `official/`, `cross_dataset/`, `finetune/` (decoder only, backbone frozen) and `finetune_unfrozen/` (encoder trained too). Details and per-dataset discussion are in [`COMPARISON_paper_sota.md`](COMPARISON_paper_sota.md); the full generated tables (all models, Rec / F1 / IoU) are in [`ALL_DATASETS_tables.md`](ALL_DATASETS_tables.md), from `kfold_patch/summarize_all_datasets.py`.
+Compiled 2026-11-11; fine-tuning with the backbone unfrozen added 2026-11-13; MLSTRUCT-FP (bg / wall, separate table in §2) added 2026-11-24; the official CubiCasa5K checkpoint added 2026-11-27. One comparable view of everything in `official/`, `cross_dataset/`, `finetune/` (decoder only, backbone frozen) and `finetune_unfrozen/` (encoder trained too). Details and per-dataset discussion are in [`COMPARISON_paper_sota.md`](COMPARISON_paper_sota.md); the full generated tables (all models, Rec / F1 / IoU) are in [`ALL_DATASETS_tables.md`](ALL_DATASETS_tables.md), from `kfold_patch/summarize_all_datasets.py`.
 
 ## Summary
 
 - **Best models:** the two **EfficientNetV2M** variants. **CAB2 V2M** is the best zero-shot model: mean IoU 51.6 over R3D, CVC-FP and WAFFLE, with the smallest fold-to-fold spread. **CAB1 V2M** is the best in-domain on CubiCasa5k (mean IoU 69.2). After fine-tuning with the backbone unfrozen, CAB2 V2M (73.0 over the three datasets) and CAB1 V2M (72.6) are the best. CAB2 B4 (68.8) is the weakest, mostly because of CVC-FP.
 - **Against our own baselines** (the CubiCasa5k and DeepFloorplan/Zeng architectures, trained on the same folds): on CubiCasa5k the V2M models are +8 to +12 mean IoU ahead. CAB2 B4 (51.9) is below both baselines there. Zero-shot, every CAB model is ahead, by +8 to +20 averaged over the three datasets (V2M: +16 to +20), so the CAB models generalize much better.
-- **CubiCasa5k:** CAB matches the original CubiCasa5k multi-task model on walls (IoU 72.8 vs 73.0) and beats it on doors and windows. It remains below the numbers of Kratochvila et al., which come from a curated 560-plan subset rather than the full noisy test set.
+- **CubiCasa5k:** against the official CubiCasa5K checkpoint run through the same evaluation (2026-11-27), CAB1 V2M is ahead on walls (IoU 72.8 vs 69.4) and CAB2 V2M on doors and windows (59.2 / 69.9 vs 56.9 / 65.9). The official model is ahead on railings (29.8 vs 28.0), and the 4-class mean is about equal. Zero-shot, the official checkpoint averages 44.8 mean IoU over R3D, CVC-FP and WAFFLE, against 51.6 for CAB2 V2M. Our VGG16 retrain of CubiCasa5K is 6–16 IoU per class below the official checkpoint, so the checkpoint is the baseline to cite. Both are below the numbers of Kratochvila et al., which come from a curated 560-plan subset rather than the full noisy test set. Resolution, boundary and reconstruction results: [`fullres_boundary/SUMMARY.md`](fullres_boundary/SUMMARY.md) and [`COMPARISON_paper_sota.md`](COMPARISON_paper_sota.md) §1c.
 - **R3D:** fine-tuning reaches walls IoU 91–94, above Kratochvila et al. (90). With the backbone unfrozen, openings recall is 84–87, above DeepFloorplan's 83 (walls recall 97 vs 98), and CAB2 V2M reaches mean IoU 83.2 (decoder only: 80.1–80.9). Zero-shot, walls IoU is already 82.
 - **CVC-FP:** CAB2 V2M is the strongest zero-shot result published (walls IoU 66.5 vs 29.6). After fine-tuning with the backbone unfrozen, walls IoU is 82–83 (CAB2 B4: 74), still about 8 below the in-domain 91 of Kratochvila et al.. The best model, CAB1 V2M, reaches mean IoU 79.8 and openings IoU 77.0 (decoder only: 73.8 and 67.4).
 - **WAFFLE (historic and public buildings):** the hardest dataset. Zero-shot, CAB beats the official CubiCasa5k model on walls (IoU 54.5–58.1 vs 48.8) but not the diffusion wall model (63.2). After fine-tuning, walls IoU is 74–77 and mean IoU 56–59. Unfreezing the backbone changes WAFFLE by only −0.5 to +2.2 mean IoU. Nobody has published a fine-tuned result to compare against.
@@ -33,6 +33,7 @@ All cells use the same classes, the same metric code and the same pooling. Class
 | **CAB2 V2M** | 68.5 ± 0.8 | **68.7 ± 0.4** | **46.9 ± 0.3** | **39.3 ± 0.9** | 80.1 | 72.0 ± 2.9 | 56.5 ± 2.6 | **51.6** | 69.5 |
 | CubiCasa5k VGG16 | 60.7 ± 2.7 | 43.5 ± 4.0 | 32.2 ± 2.4 | 27.1 ± 2.6 | – | – | – | 34.3 | – |
 | DeepFloorplan (Zeng) VGG16 | 56.7 ± 2.1 | 42.3 ± 3.0 | 28.9 ± 1.7 | 23.7 ± 2.1 | – | – | – | 31.6 | – |
+| CubiCasa5K official checkpoint ¹ | 67.4 | 58.8 | 37.7 | 37.8 | – | – | – | 44.8 | – |
 
 **Walls IoU / openings IoU**
 
@@ -44,6 +45,9 @@ All cells use the same classes, the same metric code and the same pooling. Class
 | CAB2 V2M | 68.7 / **68.3** | **82.1 / 55.4** | **66.5 / 27.3** | 54.5 / **24.0** | 91.9 / 68.4 | 79.1 / 64.9 | 75.7 / 37.2 |
 | CubiCasa5k VGG16 | 63.5 / 58.0 | 54.3 / 32.8 | 48.8 / 15.7 | 35.9 / 18.2 | – | – | – |
 | DeepFloorplan (Zeng) VGG16 | 59.3 / 54.1 | 50.3 / 34.3 | 45.9 / 11.9 | 28.4 / 19.0 | – | – | – |
+| CubiCasa5K official checkpoint ¹ | 69.4 / 65.4 | 69.2 / 48.4 | 57.5 / 17.9 | 50.4 / 25.1 | – | – | – |
+
+¹ The public checkpoint (trained on the official CubiCasa5K train split), one model, no TTA, run through the same inputs, labels and metric code (`kfold_patch/eval_official_cubicasa5k.py`, 2026-11-27). With 4-rotation TTA: CubiCasa5k 68.2 mean IoU.
 
 **Fine-tuning: backbone frozen vs. unfrozen**
 
@@ -72,6 +76,7 @@ Only like-for-like metrics are compared; the setting column says whether a metho
 | Method | Walls IoU | Doors IoU | Windows IoU |
 |---|---|---|---|
 | CubiCasa5k multi-task (Kalervo et al., SCIA 2019) | **73.0** | 53.6 | 66.8 |
+| CubiCasa5K official checkpoint, our evaluation (same inputs and labels as ours) | 69.4 | 56.9 | 65.9 |
 | **Ours CAB1 V2M** | 72.8 | 56.2 | 67.3 |
 | **Ours CAB2 V2M** | 68.7 | **59.2** | **69.9** |
 | *Kratochvila et al. (560-plan curated subset, not the same test set)* | *83* | *70* | *82* |

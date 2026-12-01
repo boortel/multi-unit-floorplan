@@ -120,6 +120,6 @@ Each variant was retrained from scratch with the champion's config and only the 
 
 ## 7. Not covered
 
-- **A training-time AC ablation and a training-time attention ablation:** both need retraining.
+- **A training-time AC ablation and a training-time attention ablation:** both need retraining. *Deferred (2026-11-26).* Planned scope: no AC (plain 3×3 convolution) on CAB1 and CAB2, and no attention on CAB1, folds 0–4, i.e. 15 runs, ≈ 105 GPU-h (≈ 2.2 days on 2 GPUs). Neither switch exists in the code yet (the AC block is the `direction_aware` / `enhance_skeleton` option of `CONV_stack`; attention has no off switch). Run it after the loss decision (§5): if the simpler loss replaces the full objective, the ablation should use it.
 - **Learned AWL loss weights from the TensorBoard events** (plan §5, optional): not extracted.
 - **Test-time scale robustness** (plan A4, optional): not run.

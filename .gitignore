@@ -68,3 +68,6 @@ temp/
 # Job-queue bookkeeping of the run_*.sh scripts (regenerated on every run)
 logs/**/queue.txt
 logs/**/queue.next
+# CSV export of the results (regenerate with kfold_patch/export_results_csv.py)
+results/csv_export/
+results/results_csv_*.zip
