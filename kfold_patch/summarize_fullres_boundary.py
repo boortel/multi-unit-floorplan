@@ -300,6 +300,7 @@ def reconstruction_section():
                          f"{pct(np.mean([m['room_rec'] for m in m_]))})")
         rows.append(cells)
     table(hdr, rows)
+    L.extend(['', '**Validation-tuned post-processing (2026-12-02).** The close 7 / min 500 setting above was picked on test. `kfold_patch/room_postproc.py` instead picks closing size and minimum room area per model on validation predictions only, then applies them once to test: official 72.5, CAB2 V2M 70.0 ± 0.3, CAB1 V2M 68.8 ± 0.4, CAB1 B4 65.4 ± 11.8, CAB2 B4 53.0 ± 6.7 room F1. Details: `results/reconstruction/postproc/SUMMARY.md`.'])
 
 
 def main():

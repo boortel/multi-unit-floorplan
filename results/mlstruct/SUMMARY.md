@@ -72,6 +72,25 @@ Same checkpoint as §2; LR 3e-5, ≤300 epochs × 500 steps of random 512 crops,
 | CAB2 V2M zeroshot | 46.8 ± 0.8 | 36.3 ± 1.0 | 40.9 ± 1.0 | 25.7 ± 0.8 | 61.0 ± 0.4 | 97.8 ± 0.0 | 96.4 ± 0.1 | 25.7 |
 | CAB2 V2M finetuned | 88.4 ± 2.8 | 65.8 ± 3.1 | 75.4 ± 2.2 | 60.5 ± 2.9 | 79.5 ± 1.5 | 98.7 ± 0.2 | 98.5 ± 0.2 | 60.5 |
 
+## 3c. Fine-tuned, backbone unfrozen, with the training fix (s40)
+
+Rerun of §3a with Adam in a `LossScaleOptimizer` (the CubiCasa checkpoints compute in fp16; without loss scaling small gradients underflowed and training stalled), checkpoint / LR reduction / early stopping on val mean IoU (patience 25, no stop before epoch 20), ≤300 epochs × 500 steps. LR chosen on split-0 validation only (`kfold_patch/pick_lr_on_val.py`): split 0 runs at both LRs, splits 1–4 only at the chosen one. Source: `results/lossscale/` (`scripts/run_lossscale_rest.sh`). "previous, same splits" = the §3a runs on exactly the splits done so far, for a like-for-like comparison. Rows with fewer than 5 splits are interim.
+
+| Model | Wall Rec | Wall Prec | Wall F1 | Wall IoU | mIoU (bg+wall) | bg acc | Overall acc | Wall IoU pooled |
+|---|---|---|---|---|---|---|---|---|
+| CAB1 B4 fixed, LR 1e-4 | 97.3 ± 0.7 | 83.8 ± 0.8 | 90.1 ± 0.5 | 81.9 ± 0.8 | 90.7 ± 0.4 | 99.5 ± 0.0 | 99.4 ± 0.0 | 81.9 |
+| CAB1 B4 fixed, LR 3e-5 (1/5 splits: 0) | 97.0 | 82.8 | 89.4 | 80.8 | 90.1 | 99.5 | 99.4 | 80.8 |
+| CAB1 B4 previous, same splits | 95.0 | 77.3 | 85.2 | 74.2 | 86.7 | 99.3 | 99.1 | 74.2 |
+| CAB1 V2M fixed, LR 1e-4 | 97.5 ± 0.7 | 83.9 ± 0.5 | 90.2 ± 0.5 | 82.1 ± 0.8 | 90.8 ± 0.4 | 99.5 ± 0.0 | 99.4 ± 0.0 | 82.2 |
+| CAB1 V2M fixed, LR 3e-5 (1/5 splits: 0) | 97.6 | 83.2 | 89.8 | 81.5 | 90.5 | 99.5 | 99.4 | 81.5 |
+| CAB1 V2M previous, same splits | 95.6 | 82.0 | 88.3 | 79.0 | 89.2 | 99.4 | 99.3 | 79.0 |
+| CAB2 B4 fixed, LR 1e-4 | 97.5 ± 0.5 | 84.9 ± 1.0 | 90.7 ± 0.6 | 83.1 ± 1.0 | 91.3 ± 0.5 | 99.5 ± 0.0 | 99.5 ± 0.0 | 83.1 |
+| CAB2 B4 fixed, LR 3e-5 (1/5 splits: 0) | 97.3 | 82.4 | 89.2 | 80.5 | 90.0 | 99.4 | 99.4 | 80.5 |
+| CAB2 B4 previous, same splits | 86.8 | 71.0 | 78.1 | 64.1 | 81.4 | 99.1 | 98.7 | 64.1 |
+| CAB2 V2M fixed, LR 1e-4 | 97.6 ± 0.6 | 84.9 ± 0.9 | 90.8 ± 0.6 | 83.1 ± 1.0 | 91.3 ± 0.5 | 99.5 ± 0.0 | 99.5 ± 0.0 | 83.1 |
+| CAB2 V2M fixed, LR 3e-5 (1/5 splits: 0) | 97.2 | 84.0 | 90.1 | 82.0 | 90.7 | 99.5 | 99.4 | 82.0 |
+| CAB2 V2M previous, same splits | 93.9 | 72.6 | 81.9 | 69.3 | 84.1 | 99.1 | 98.9 | 69.3 |
+
 ## 4. Comparison with published MLSTRUCT-FP results
 
 | Method | Wall Rec | Wall Prec | Wall F1 | Wall IoU | mIoU (bg+wall) | bg acc | Overall acc |
@@ -90,5 +109,9 @@ Same checkpoint as §2; LR 3e-5, ≤300 epochs × 500 steps of random 512 crops,
 | **Ours CAB1 V2M, fine-tuned (native, 5-fold CV)** | 91.6 ± 2.2 | 73.0 ± 1.8 | 81.2 ± 0.6 | 68.3 ± 0.9 | 83.6 ± 0.4 | 99.1 ± 0.1 | 98.9 ± 0.1 |
 | **Ours CAB2 B4, fine-tuned (native, 5-fold CV)** | 80.0 ± 4.7 | 61.3 ± 5.9 | 69.0 ± 2.2 | 52.7 ± 2.6 | 75.4 ± 1.4 | 98.6 ± 0.4 | 98.1 ± 0.3 |
 | **Ours CAB2 V2M, fine-tuned (native, 5-fold CV)** | 88.4 ± 2.8 | 65.8 ± 3.1 | 75.4 ± 2.2 | 60.5 ± 2.9 | 79.5 ± 1.5 | 98.7 ± 0.2 | 98.5 ± 0.2 |
+| **Ours CAB1 B4, fine-tuned with the training fix (s40, LR 1e-4, 5-fold CV)** | 97.3 ± 0.7 | 83.8 ± 0.8 | 90.1 ± 0.5 | 81.9 ± 0.8 | 90.7 ± 0.4 | 99.5 ± 0.0 | 99.4 ± 0.0 |
+| **Ours CAB1 V2M, fine-tuned with the training fix (s40, LR 1e-4, 5-fold CV)** | 97.5 ± 0.7 | 83.9 ± 0.5 | 90.2 ± 0.5 | 82.1 ± 0.8 | 90.8 ± 0.4 | 99.5 ± 0.0 | 99.4 ± 0.0 |
+| **Ours CAB2 B4, fine-tuned with the training fix (s40, LR 1e-4, 5-fold CV)** | 97.5 ± 0.5 | 84.9 ± 1.0 | 90.7 ± 0.6 | 83.1 ± 1.0 | 91.3 ± 0.5 | 99.5 ± 0.0 | 99.5 ± 0.0 |
+| **Ours CAB2 V2M, fine-tuned with the training fix (s40, LR 1e-4, 5-fold CV)** | 97.6 ± 0.6 | 84.9 ± 0.9 | 90.8 ± 0.6 | 83.1 ± 1.0 | 91.3 ± 0.5 | 99.5 ± 0.0 | 99.5 ± 0.0 |
 
-Notes: Paek et al. report a single run on an "original split" that MLSTRUCT-FP does not define; their per-class accuracy is recall and their mIoU includes background. v1 Table 9 used a random 60/20/20 split and an undocumented tiling. `fp.json` has no building ID, so floors of one building can fall into different folds (same limitation as both references). MLSTRUCT-FP labels structural walls only, so thin partition walls that CubiCasa models segment count as false positives zero-shot. All numbers use plain argmax (p_wall > 0.5). A validation-tuned cutoff (kfold_patch/tune_threshold.py; tested on CAB1 V2M s40 split 0 only) picks p_wall > 0.73. On test it gives wall IoU 79.0 -> 80.8, mIoU 89.2 -> 90.1, precision 82.0 -> 86.1 and recall 95.6 -> 92.9. On R3D / CVC-FP / WAFFLE the same tuning changes mIoU by only -0.6 to +0.6, so it is not applied anywhere (results/threshold_tuning/SUMMARY.md).
+Notes: Paek et al. report a single run on an "original split" that MLSTRUCT-FP does not define; their per-class accuracy is recall and their mIoU includes background. v1 Table 9 used a random 60/20/20 split and an undocumented tiling. `fp.json` has no building ID, so floors of one building can fall into different folds (same limitation as both references). MLSTRUCT-FP labels structural walls only, so thin partition walls that CubiCasa models segment count as false positives zero-shot. All numbers use plain argmax (p_wall > 0.5). A validation-tuned cutoff (kfold_patch/tune_threshold.py; all 5 s40 splits of the §3a models) picks p_wall > 0.72-0.85. On test it gives wall IoU +1.8 to +4.0 (CAB1 V2M 76.6 -> 80.6), precision +6 to +8 and recall -4 to -5. On R3D / CVC-FP / WAFFLE the same tuning changes mIoU by only -0.6 to +0.6, so it is not applied anywhere (results/threshold_tuning/SUMMARY.md). These thresholds were tuned on the pre-fix models; with the training fix (§3c) precision rises without any tuning, and tuning must be redone on the fixed models.

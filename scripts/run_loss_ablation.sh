@@ -4,6 +4,7 @@
 # Fold-major order so that early folds of both variants finish first.
 # Resumable: a (model,variant,fold) with a finished SavedModel is skipped.
 # Usage: GPU_A=0 GPU_B=2 FOLDS="0 1 2 3 4" scripts/run_loss_ablation.sh [cab1|cab2|all]
+# Second seed (2026-12): VARIANTS="auf_s2 full_s2" = L1 and the champion config L3, both retrained with seed = 2.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 GPU_A="${GPU_A:-0}"; GPU_B="${GPU_B:-2}"; FOLDS="${FOLDS:-0 1 2 3 4}"

@@ -208,3 +208,5 @@ Definitions in `kfold_patch/boundary_metrics.py`: Boundary IoU (Cheng et al. 202
 | CAB2 B4 | 25.3 ± 15.6 (33.1 / 20.8) | 34.0 ± 15.3 (56.7 / 25.4) |
 | CubiCasa5k VGG16 (ours, retrained) | 34.8 ± 6.5 (74.8 / 22.9) | 41.7 ± 5.7 (79.4 / 28.5) |
 | Zeng VGG16 (ours, retrained) | 19.9 ± 5.0 (71.7 / 11.7) | 26.3 ± 5.5 (78.9 / 16.0) |
+
+**Validation-tuned post-processing (2026-12-02).** The close 7 / min 500 setting above was picked on test. `kfold_patch/room_postproc.py` instead picks closing size and minimum room area per model on validation predictions only, then applies them once to test: official 72.5, CAB2 V2M 70.0 ± 0.3, CAB1 V2M 68.8 ± 0.4, CAB1 B4 65.4 ± 11.8, CAB2 B4 53.0 ± 6.7 room F1. Details: `results/reconstruction/postproc/SUMMARY.md`.

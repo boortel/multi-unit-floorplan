@@ -181,6 +181,12 @@ def train(config, extra_callbacks=None):
     print('Number of devices: {}'.format(strategy.num_replicas_in_sync))
 
     exp_name = config.get('exp_name', '')
+    # Optional explicit seed (weight init, dropout, data order). Unset = unseeded, as all runs before 2026-12.
+    # cuDNN kernels stay non-deterministic, so a seed makes a run repeatable only approximately.
+    seed = config.get('seed', None)
+    if seed is not None:
+        tf.keras.utils.set_random_seed(int(seed) + 1000 * int(config.get('fold', 0) or 0))
+        print(f'Random seed: {seed} (fold offset applied)')
     # Parameters
     model_type = config.get('model_type', None)
     backbone = config.get('backbone', None)

@@ -188,10 +188,11 @@ def predict_cpu(model, bgr, tta):
     return acc[0, :12].argmax(0).numpy(), acc[0, 12:].argmax(0).numpy()
 
 
-def save_pred(model, path):
-    """std protocol, no TTA: label maps for eval_reconstruction.py."""
+def save_pred(model, path, name='cubicasa_test'):
+    """std protocol, no TTA: label maps for eval_reconstruction.py (or, for another cached set such as
+    cubicasa_val from room_postproc.py cache, for the validation tuning of the room post-processing)."""
     preds = {}
-    for key, img, gt in cache_items('cubicasa_test'):
+    for key, img, gt in cache_items(name):
         preds[key] = to_labels(*predict(model, img, False), ROOM6, ICON6)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     np.savez_compressed(path, **preds)
@@ -205,12 +206,17 @@ def main():
     ap.add_argument('--model-src', required=True)
     ap.add_argument('--sets', nargs='*', default=['cubicasa_test', 'r3d_test', 'cvc_all', 'waffle_all'])
     ap.add_argument('--save-pred', action='store_true', help='only save std predictions (no TTA) and exit')
+    ap.add_argument('--save-pred-set', default='cubicasa_test',
+                    help='with --save-pred: data/eval_cache/<set>.npz; other than cubicasa_test -> data/predictions/cubicasa_val/')
     ap.add_argument('--protocols', nargs='*', default=['std', 'orig'], help='std, orig, stdfull (CubiCasa only)')
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     model, epoch = load_model(args.model_src)
     if args.save_pred:
-        return save_pred(model, 'data/predictions/cubicasa/official_cubicasa5k/fold0.npz')
+        if args.save_pred_set == 'cubicasa_test':
+            return save_pred(model, 'data/predictions/cubicasa/official_cubicasa5k/fold0.npz')
+        return save_pred(model, f'data/predictions/cubicasa_val/official_cubicasa5k/{args.save_pred_set[len("cubicasa_"):]}.npz',
+                         args.save_pred_set)
     for name in args.sets:
         for tta in (False, True):
             for prot in args.protocols:

@@ -1,6 +1,6 @@
 # Validation-tuned decision thresholds (fine-tuned models)
 
-Decision rule `argmax_c(log p_c + b_c)`, `b_bg = 0`: one log-odds offset per foreground class, chosen on each run's **validation** split (the split used for early stopping) to maximise mean IoU over all classes, grid [-3, 3] step 0.1, then applied once to the test split. `b = 0` is the plain argmax of the reported results (reproduced to < 0.01% of pixels). Inference only, no retraining. Values in %, mean ± std over CV test splits (R3D: one run, official test split); Δ = tuned − argmax, (n/N↑) = splits that improved. **Stopped 2026-11-25 after 72/128 runs:** R3D and CVC-FP complete, WAFFLE unfrozen partial, MLSTRUCT-FP one split only. Only MLSTRUCT-FP showed a real gain, so the tuned numbers are noted but not used in the result tables. Note: mIoU here averages all classes including bg, while COMPARISON_paper_sota.md averages walls and openings for R3D / CVC-FP / WAFFLE.
+Decision rule `argmax_c(log p_c + b_c)`, `b_bg = 0`: one log-odds offset per foreground class, chosen on each run's **validation** split (the split used for early stopping) to maximise mean IoU over all classes, grid [-3, 3] step 0.1, then applied once to the test split. `b = 0` is the plain argmax of the reported results (reproduced to < 0.01% of pixels). Inference only, no retraining. Values in %, mean ± std over CV test splits (R3D: one run, official test split); Δ = tuned − argmax, (n/N↑) = splits that improved. **Stopped 2026-11-25 after 72/128 runs:** R3D and CVC-FP complete, WAFFLE unfrozen partial, MLSTRUCT-FP one split only. A second MLSTRUCT-FP pass (`mlstruct/`, Dec 1–2) completed all 20 s40 runs and 5 of 20 native runs before it was stopped. Only MLSTRUCT-FP shows a real gain (s40: +1.8 to +4.0 wall IoU, 5/5 splits, by trading recall for precision), so the tuned numbers are noted but not used in the result tables. **All runs here use pre-fix models** (fine-tuned without fp16 loss scaling, selected on val loss; see COMPARISON_paper_sota.md §3c). The fix itself raises MLSTRUCT-FP wall IoU more than this tuning did (tuning still gives the higher precision, at lower recall), so tuning must be redone on the fixed models (`cvc_lr_es/lr1e-4/`, `lossscale/`). Note: mIoU here averages all classes including bg, while COMPARISON_paper_sota.md averages walls and openings for R3D / CVC-FP / WAFFLE.
 
 ## R3D, decoder-only fine-tuning (frozen backbone)
 
@@ -57,4 +57,13 @@ Decision rule `argmax_c(log p_c + b_c)`, `b_bg = 0`: one log-odds offset per for
 
 | Model | n | Wall IoU argmax | Wall IoU tuned | Δ | mIoU (bg+wall) argmax | mIoU (bg+wall) tuned | Δ | Wall Prec argmax | Wall Prec tuned | Δ | Wall Rec argmax | Wall Rec tuned | Δ | offsets (mean) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CAB1 V2M | 1 | 79.0 | 80.8 | +1.8 | 89.2 | 90.1 | +0.9 | 82.0 | 86.1 | +4.1 | 95.6 | 92.9 | -2.7 | -1.0 (p_wall > 0.73) |
+| CAB1 B4 | 5 | 75.9 ± 1.4 | 79.5 ± 1.4 | +3.6 (5/5↑) | 87.5 ± 0.7 | 89.5 ± 0.7 | +1.9 (5/5↑) | 79.0 ± 1.6 | 86.5 ± 0.9 | +7.4 (5/5↑) | 95.1 ± 1.3 | 90.8 ± 1.2 | -4.2 (0/5↑) | -1.6 (p_wall > 0.82) |
+| CAB1 V2M | 5 | 76.6 ± 1.7 | 80.6 ± 1.2 | +4.0 (5/5↑) | 87.9 ± 0.9 | 90.0 ± 0.6 | +2.1 (5/5↑) | 79.3 ± 1.6 | 87.0 ± 0.8 | +7.7 (5/5↑) | 95.8 ± 0.8 | 91.7 ± 1.2 | -4.1 (0/5↑) | -1.8 (p_wall > 0.85) |
+| CAB2 B4 | 5 | 65.9 ± 2.3 | 67.7 ± 2.8 | +1.8 (5/5↑) | 82.3 ± 1.2 | 83.3 ± 1.4 | +1.0 (5/5↑) | 72.3 ± 1.7 | 78.5 ± 2.5 | +6.3 (5/5↑) | 88.1 ± 2.0 | 83.0 ± 1.5 | -5.1 (0/5↑) | -1.0 (p_wall > 0.72) |
+| CAB2 V2M | 5 | 71.9 ± 2.1 | 75.6 ± 2.3 | +3.7 (5/5↑) | 85.5 ± 1.1 | 87.4 ± 1.2 | +2.0 (5/5↑) | 75.3 ± 2.2 | 83.3 ± 1.8 | +8.1 (5/5↑) | 94.2 ± 1.5 | 89.1 ± 1.3 | -5.1 (0/5↑) | -1.7 (p_wall > 0.84) |
+
+## MLSTRUCT-FP native, backbone unfrozen
+
+| Model | n | Wall IoU argmax | Wall IoU tuned | Δ | mIoU (bg+wall) argmax | mIoU (bg+wall) tuned | Δ | Wall Prec argmax | Wall Prec tuned | Δ | Wall Rec argmax | Wall Rec tuned | Δ | offsets (mean) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| CAB1 B4 | 5 | 72.3 ± 4.5 | 73.3 ± 4.2 | +1.0 (5/5↑) | 85.7 ± 2.4 | 86.2 ± 2.2 | +0.5 (5/5↑) | 78.2 ± 4.3 | 82.0 ± 3.3 | +3.8 (5/5↑) | 90.7 ± 3.3 | 87.3 ± 2.6 | -3.4 (0/5↑) | -1.3 (p_wall > 0.77) |

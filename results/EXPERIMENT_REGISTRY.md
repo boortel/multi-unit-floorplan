@@ -18,14 +18,17 @@ results/
 ├── finetune/              Fine-tuning on R3D / CVC-FP / WAFFLE: one JSON per run, SUMMARY.md
 │   ├── cvc_lr1e-5/        Superseded CVC pass (LR 1e-5, max 150 epochs), results only
 │   └── lr1e-4_geomaug/    Partial first pass (LR 1e-4, geometric aug only, 6 runs), results only
-├── finetune_unfrozen/     Fine-tuning with the encoder unfrozen (R3D / CVC-FP / WAFFLE), SUMMARY.md
+├── finetune_unfrozen/     Fine-tuning with the encoder unfrozen (R3D / CVC-FP / WAFFLE), SUMMARY.md (pre-fix; weights deleted 2026-12-03)
+├── cvc_lr_es/             CVC-FP unfrozen with the loss-scale / val-mIoU fix, lr1e-4/ and lr3e-5/, SUMMARY.md (§5)
+├── lossscale/             R3D / WAFFLE / MLSTRUCT-FP s40 unfrozen with the same fix, <dataset>/lr<lr>/, SUMMARY.md (§5, §5b)
 ├── mlstruct/             MLSTRUCT-FP (bg / wall): zeroshot/ and finetune/ runs, SUMMARY.md (§5b)
-├── threshold_tuning/     Validation-tuned decision thresholds for fine-tuned runs (stopped, partial), SUMMARY.md (§5c)
+├── finetune_on_cubicasa/ Fine-tuned models re-scored on the CubiCasa5k test set (forgetting), <source>/*.npz, checkpoints/, SUMMARY.md (§5f)
+├── threshold_tuning/     Validation-tuned decision thresholds for fine-tuned runs (stopped, partial, pre-fix models), SUMMARY.md, mlstruct/ (§5c)
 ├── loss_ablation/        Loss ablation by retraining (folds 0–4), SUMMARY.md (§5d)
 ├── ablation_inference/   Inference-time component ablation (no retraining), SUMMARY_{screen,main}.md (§5d)
 ├── official_cubicasa5k/  Official CubiCasa5K checkpoint through our evaluation, all sets and protocols (§5e)
 ├── fullres_boundary/     Resolution diagnostics + boundary metrics per run / fold, SUMMARY.md, HANDOVER.md (§5e)
-├── reconstruction/       Room recovery and wall-graph nodes (CubiCasa test); close7_min500/ = sensitivity (§5e)
+├── reconstruction/       Room recovery and wall-graph nodes (CubiCasa test); close7_min500/ = sensitivity; postproc/ = val-tuned post-processing (§5e)
 ├── archive/               Pre-audit, baseline, and intermediate snapshots
 │   ├── optuna_backups/    Stale Optuna DB snapshots (Sep 14, superseded by root *.db)
 │   └── results_snapshot_20260907.zip
@@ -172,6 +175,10 @@ Headline (mean IoU of walls + openings):
 
 **Backbone-unfrozen fine-tuning** (Nov 11–13, 2026; GPU 0; all 44 runs done). Motivation: zero-shot openings IoU falls from ~68 on CubiCasa to 24–27 on CVC-FP / WAFFLE, and decoder-only fine-tuning recovers openings to only ~65 (CVC-FP) and ~37 (WAFFLE). `scripts/run_finetune_unfrozen.sh` runs `finetune_cross_dataset.py --unfreeze` on the same checkpoints, splits, augmentation and schedule as the frozen runs (R3D: LR 1e-5, 150 epochs; CVC-FP / WAFFLE: LR 3e-5, 300 epochs). All encoder Conv/DepthwiseConv weights are trained. BatchNorm stays frozen in inference mode because batch size is 1. Trainable params: ~1.4M → ~10.9M for CAB2 V2M. Outputs: `finetune_unfrozen/*.json` + `SUMMARY.md`, `models/finetune_unfrozen/`, `logs/finetune_unfrozen/`. 41 runs finished on Nov 11–12; 3 EfficientNetV2M runs ran out of GPU memory with 4 lanes on one GPU and were rerun one at a time on Nov 13. Results (mean IoU, frozen → unfrozen): R3D 80.1–80.9 → 81.1–83.2, CVC-FP 64.4–73.8 → 66.3–79.8, WAFFLE 54.7–57.1 → 55.8–59.0. Openings gain the most on CVC-FP (+3.4 to +9.6 IoU). Best: CAB2 V2M on R3D (83.2), CAB1 V2M on CVC-FP (79.8 ± 1.7), CAB2 B4 / CAB2 V2M on WAFFLE (59.0 / 58.7). CAB2 B4 on CVC-FP still stops at epoch 4–6 in 4 of 5 folds. Compared in `OVERVIEW_all_datasets.md`, `COMPARISON_paper_sota.md` §2c/§3c/§4 and `ALL_DATASETS_tables.md`.
 
+**CVC-FP training fix and LR 1e-4** (Dec 1–2, 2026; GPUs 0, 2, 3; 40 runs). Diagnosis on CVC split 0 (`logs/cvc_lr_es/diagnostic/`): the CubiCasa checkpoints compute in `mixed_float16` and fine-tuning used plain Adam, so fp16 gradients underflowed and CAB2 B4 stalled. `finetune_cross_dataset.py` gained `--loss_scale` (Adam in a `LossScaleOptimizer`), `--monitor val_miou` (checkpoint / LR reduction / early stopping on val mean IoU), `--min_epochs` and a per-epoch `history` in the JSON. `scripts/run_cvc_lr_es.sh` reran all 20 unfrozen CVC runs at LR 1e-4 and at 3e-5 (patience 25, no stop before epoch 20, max 300 epochs) → `cvc_lr_es/lr{1e-4,3e-5}/`, `models/cvc_lr_es/`, `logs/lr1e-4`, `logs/lr3e-5`. `kfold_patch/summarize_cvc_lr_es.py` → `cvc_lr_es/SUMMARY.md` picks the LR per model on val mean IoU: 1e-4 for all four. Mean IoU (previous → fixed, LR 1e-4): CAB1 B4 76.7 → 81.4, CAB1 V2M 79.8 → 82.6, CAB2 B4 66.3 → 82.2, CAB2 V2M 77.1 → 82.7; walls IoU 84.0–84.5. Same LR 3e-5 with the fix only: 78.0 / 79.9 / 79.4 / 80.8. Also fixed: the `cc0a1df` regression (augment needs a static mask channel count) that crashed R3D / CVC / WAFFLE fine-tuning. WAFFLE and R3D were rerun with the fix on Dec 2–3 (next paragraph).
+
+**R3D and WAFFLE training fix** (Dec 2–3, 2026; GPU 2, then GPUs 2 + 3 after the container rebuild; 48 runs, all OK). `scripts/run_lossscale_rest.sh` (env `GPUS="2 3" LANES=2`: lanes per GPU sharing one resumable queue) reran every unfrozen R3D run at LR 1e-4 and 1e-5 and every WAFFLE run at 1e-4 and 3e-5, with `--unfreeze --loss_scale --monitor val_miou --min_epochs 20 --patience 25 --epochs 300` → `lossscale/{r3d,waffle}/lr*/`, `models/lossscale/`, `logs/lossscale/`. `kfold_patch/pick_lr_on_val.py` picks the LR on val mean IoU only: 1e-4 for all four models on both datasets. `kfold_patch/summarize_lossscale.py` → `lossscale/SUMMARY.md` (its "previous" rows reproduce the documented numbers). Mean IoU, previous → fixed: R3D 82.5 / 82.2 / 81.1 / 83.2 → 84.3 / 84.9 / 85.0 / 85.6 (CAB1 B4 / CAB1 V2M / CAB2 B4 / CAB2 V2M; walls IoU 94.0–94.4, openings IoU 74.2–76.9); WAFFLE 56.2 / 55.8 / 59.0 / 58.7 → 59.0 / 61.6 / 59.0 / 58.4 (CAB1 V2M openings IoU 36.9 → 45.7). Run times: R3D ~50–70 min, WAFFLE ~15–20 min per run.
+
 **Overview (Nov 11, 2026).** [`OVERVIEW_all_datasets.md`](OVERVIEW_all_datasets.md) puts every dataset in the same 3-class format, generated by `kfold_patch/summarize_all_datasets.py` into `ALL_DATASETS_tables.md`. For CubiCasa5k, the per-fold 6-class test confusion matrices were re-exported (`kfold_patch/export_cubicasa_cms.py`, `scripts/run_export_cubicasa_cms.sh` → `official/test/*_fold_cms.npy`); they match the official result files to within 0.01 IoU points. The CubiCasa5k and Zeng VGG16 baselines were also run zero-shot on CVC-FP and WAFFLE.
 
 
@@ -180,14 +187,18 @@ Headline (mean IoU of walls + openings):
 Multi-unit, whole-floor plans; bg / wall only (structural walls). `datasets/mlstructfp_extract.py` was rewritten, because the old loader inverted the input, labelled walls 3, overwrote floors that share an image and could crash. `kfold_patch/prepare_mlstruct.py` builds `data/mlstruct_proc/{native,s40}/<image id>/{input,mask}.png` plus `folds.json` (5-fold CV, seed 0, 934 unique images) and `meta.json`. Inference is tiled (`kfold_patch/tiled_inference.py`: 768 px tiles, 25% overlap, Hann-weighted softmax averaging) and scored at native resolution. `scripts/run_mlstruct.sh` runs the 64-job queue:
 * Zero-shot: `kfold_patch/evaluate_mlstruct.py`, all 10 fold models at s40, plus a scale sweep (s30–s60, native) with the fine-tune checkpoint.
 * Fine-tuning: `finetune_cross_dataset.py --dataset mlstruct --scale {s40,native} --unfreeze`, LR 3e-5, ≤300 epochs × 500 steps of 512 crops; 4 models × 5 splits × 2 scales.
-* Summary: `kfold_patch/summarize_mlstruct.py` → `mlstruct/SUMMARY.md`. Weights: `models/finetune_mlstruct/` (40 runs, 4.7 GB). Logs: `logs/mlstruct/`.
+* Summary: `kfold_patch/summarize_mlstruct.py` → `mlstruct/SUMMARY.md`. Weights: `models/finetune_mlstruct/` (40 runs, 4.7 GB; the 20 s40 runs were deleted on 2026-12-03 as superseded, the 20 native runs on 2026-12-10, the 20 native runs are kept). Logs: `logs/mlstruct/`.
 * CAB2 B4 needs tile batch 1 (`TILE_BATCH` in `tiled_inference.py`); batch 8 fails with `CUDA_ERROR_ILLEGAL_ADDRESS`.
 
 Headline: fine-tuned CAB1 V2M s40 wall recall 95.8, wall IoU 76.6, mIoU (bg + wall) 87.9. Native fine-tuning is 3.6–13 IoU worse; zero-shot wall IoU is 25–38. Compared in `COMPARISON_paper_sota.md` §5b, `OVERVIEW_all_datasets.md` §2 and `ALL_DATASETS_tables.md`.
 
+**Rerun with the training fix (Dec 2–4, 2026; complete, 24 runs, all OK).** Same runner as §5 (`scripts/run_lossscale_rest.sh`), s40, `--steps_per_epoch 500`, cheaper LR protocol: phase A ran split 0 at LR 1e-4 and 3e-5 for all four models; `pick_lr_on_val.py` chose 1e-4 for all four on split-0 val; phase B ran splits 1–4 at 1e-4 (16 runs, ~4–5 h each, GPUs 2 + 3, finished 2026-12-04 09:15 UTC). Outputs `lossscale/mlstruct/lr*/`, `models/lossscale/mlstruct/`; summarised by `summarize_mlstruct.py` (§3c) and `summarize_lossscale.py`. 5-fold CV, previous → fixed wall IoU: CAB1 B4 75.9 → 81.9, CAB1 V2M 76.6 → 82.1, CAB2 B4 65.9 → 83.1, CAB2 V2M 71.9 → 83.1 (precision 83.8–84.9, recall 97.3–97.6, mIoU 90.7–91.3). So the over-segmentation was mostly the training bug. Native resolution has not been rerun.
+
 ## 5c. Decision-threshold tuning (Nov 25, 2026; stopped)
 
 `kfold_patch/tune_threshold.py` loads a fine-tuned run's weights, picks per-class log-odds offsets on its validation split (max mIoU, grid ±3, step 0.1) and applies them once to test. No retraining. Runner: `scripts/run_threshold_tuning.sh` (re-runnable, skips finished runs). Summary: `kfold_patch/summarize_threshold.py` → `threshold_tuning/SUMMARY.md`. Stopped after 72 of 128 runs: R3D and CVC-FP done, WAFFLE mostly done, MLSTRUCT-FP only CAB1 V2M s40 split 0. The test mIoU change is +0.1 on R3D, +0.2 to +0.6 on CVC-FP and −0.6 to +0.2 on WAFFLE. MLSTRUCT-FP gains +1.8 wall IoU on its one split. So all reported numbers stay plain argmax, and the tuned result is only noted in the MDs.
+
+A second pass on the MLSTRUCT-FP models (`SRCS=...mlstruct...`, Dec 1–2) was stopped by the user after 25 of 40 jobs (`threshold_tuning/mlstruct/`: all 20 s40 runs, 5 native), because those models predate the loss-scale fix. On s40 it gives +1.8 to +4.0 wall IoU in 5/5 splits (precision +6 to +8, recall −4 to −5). **All threshold results here belong to pre-fix models**; tuning must be redone on `cvc_lr_es/lr1e-4/` and `lossscale/mlstruct/lr1e-4/` (`tune_threshold.py` reads the `weights` path from the JSON).
 
 ## 5d. Ablation studies on CubiCasa5k (Nov 17–23, 2026)
 
@@ -199,6 +210,7 @@ Plan, log and results: [`docs/ABLATION_PLAN.md`](../docs/ABLATION_PLAN.md).
   * Idle latency is 41–42 ms (CAB1) and 43 ms (CAB2) per 768² image. The CPU-computed statistics contained NaN; they were recomputed on GPU and the old ones are kept in `stats/cpu_nan/` and `screen_nanstats/` (do not use).
 * **Loss ablation by retraining** (folds 0–4, 20 runs). `kfold_patch/loss_ablation/`, `scripts/run_loss_ablation.sh`, `kfold_patch/eval_loss_ablation.py` → `loss_ablation/SUMMARY.md`. Models: `models/{cab1,cab2}_lossabl_*`.
   * The extra loss terms do not help: focal + AWL only is +0.7 (CAB1) and +1.65 (CAB2, 5/5 folds) mIoU (fg) over the champion.
+  * **Second seed (Dec 1–2, stopped by the user, not evaluated).** `train_config.py` now honours `seed` (seed + 1000 × fold; earlier runs were unseeded). Configs `kfold_patch/loss_ablation/{cab1,cab2}_{auf,full}_s2.py` (L1 = AUF only, L3 = champion, seed 2), runner `VARIANTS="auf_s2 full_s2" bash scripts/run_loss_ablation.sh`. Complete: cab1 auf_s2 folds 0–1, cab2 auf_s2 fold 0, cab2 full_s2 fold 0. Two interrupted runs have a `saved_model.pb` (cab1 full_s2 fold 1 at epoch 67, cab2 auf_s2 fold 1 at epoch 34) and must be removed before resuming, or the runner skips them. `eval_loss_ablation.py` needs extending for `_s2`.
 * **Write-up:** [`ABLATION_inference.md`](ABLATION_inference.md) (Nov 26) covers both studies, compares them with the supplement's original ablation tables, and lists the paper-vs-code differences.
 
 ## 5e. Official checkpoint, resolution, boundary and reconstruction (Nov 25–27, 2026)
@@ -214,16 +226,25 @@ The scripts:
   * All jobs reproduce the stored confusion matrices to ≤ 0.052 % of pixels.
 * **Reconstruction:** `kfold_patch/eval_reconstruction.py` (CPU) measures rooms enclosed by the predicted separators against the `model.svg` polygons (IoU ≥ 0.5) and wall-graph nodes at 5 / 10 px. `--close`, `--min-room` set the post-processing.
 * `kfold_patch/dump_eval_inputs.py` writes `data/eval_cache/*.npz`: the exact inputs and labels of the reported numbers.
+* **Validation-tuned room post-processing (Dec 1, 2026):** `kfold_patch/room_postproc.py` (`predict` saves val predictions of fold models 0–2 to `data/predictions/cubicasa_val/`; `cache val`; `tune` grid-searches closing × minimum room area × thin-region filter on val and applies the pick once to test). Runner `scripts/run_room_postproc.sh`; the official model's val predictions come from `eval_official_cubicasa5k.py --save-pred-set`. Output `reconstruction/postproc/` + `SUMMARY.md`. Test room F1 default → tuned: official 65.4 → 72.5, CAB2 V2M 46.8 → 70.0, CAB1 V2M 57.3 → 68.8.
 
 Notes:
 * The CubiCasa TFRecords predate the D-2 fix: each side was clamped to 812 px independently, nearest-neighbour (`docs/CODEBASE_AUDIT.md` D-2).
 * Zeng VGG16 needs tile batch 1 on the GPU (`TILE_BATCH`). At batch 8 the forward pass never returns.
 
 Headline:
-* CAB1 V2M beats the official checkpoint on walls (72.8 vs 69.4) and CAB2 V2M on doors and windows (59.2 / 69.9 vs 56.9 / 65.9). The official checkpoint is ahead on railings and on room recovery (room F1 65.4 vs 57.3).
+* CAB1 V2M beats the official checkpoint on walls (72.8 vs 69.4) and CAB2 V2M on doors and windows (59.2 / 69.9 vs 56.9 / 65.9). The official checkpoint is ahead on railings and on room recovery (room F1 65.4 vs 57.3; 72.5 vs 70.0 with validation-tuned post-processing).
 * Full-resolution scoring costs 3–6 walls IoU; tiling at the original size harms.
 
 ---
+
+## 5f. CubiCasa5k accuracy after fine-tuning (forgetting; Dec 3, 2026)
+
+`kfold_patch/eval_finetuned_on_cubicasa.py` rebuilds each fine-tuned model (checkpoint + 6→3 merge layer, same `unfreeze_backbone` before `load_weights` for unfrozen runs; reload checked to reproduce the stored target-dataset confusion matrix) and scores the inner 6-class network on the official CubiCasa5k test set (400 plans) with the `evaluate_kfold.evaluate_fold` loop. Runner `scripts/run_finetune_on_cubicasa.sh` (GPU 0, 3 lanes, 88 models in ~1.5 h; logs `logs/finetune_on_cubicasa/`): frozen `finetune/` (R3D 4, CVC-FP 20, WAFFLE 20) and fixed unfrozen `lossscale/r3d/lr1e-4` (4), `cvc_lr_es/lr1e-4` (20), `lossscale/waffle/lr1e-4` (20); plus the four starting checkpoints. Output `finetune_on_cubicasa/<source>/*.npz` (6×6 CM), `finetune_on_cubicasa/checkpoints/`; `kfold_patch/summarize_finetune_on_cubicasa.py` → `finetune_on_cubicasa/SUMMARY.md`. Mean change vs checkpoint (4 models): walls IoU −11.0 to −17.8 (frozen) and −15.4 to −27.2 (unfrozen, fixed); 6-class foreground mIoU −22.4 to −37.2; stairs → ~0. Discussed in `COMPARISON_paper_sota.md` §7c. MLSTRUCT-FP models not included (wall-only, pre-fix weights deleted).
+
+## 5g. R2V / LIFULL (prepared Dec 10, 2026; no runs yet)
+
+NII-IDR access granted 2026-12-10. `data/r2v/` (git-ignored; tracked description `docs/R2V_DATA.md`, list `docs/r2v_lifull_images.txt`): `r2v_lifull_images.txt` = the 1,279 LIFULL images with an R2V vector annotation (`<2>/<2>/<28 hex>/<NNNN>.jpg`), `annotations/` = those annotations (art-programmer/FloorplanTransformation @ 929e7a3), `splits_deepfloorplan/` = DeepFloorplan's 679 / 100 lists (renumbered files, zlzeng/DeepFloorplan @ 819db23). Liu et al.'s split was never published. Next steps: `TODO.md` §2.
 
 ## 6. Archive Contents
 
@@ -256,6 +277,31 @@ Free space after cleanup: data disk 301 GB, project disk 321 GB.
 | `data/mlstruct_proc/**/overlay.jpg` | 3.9 GB | GT alignment check images; `prepare_mlstruct.py --overlay` rebuilds them |
 | `data/mlstruct_proc/{s30,s50,s60}` | 3.0 GB | Only needed for the zero-shot scale sweep, whose results are in `mlstruct/zeroshot/`; `prepare_mlstruct.py` rebuilds them |
 
+### Disk cleanup (Dec 3, 2026)
+
+`/workspaces` (shared volume) was down to 15–17 GB free. Result JSONs and docs are kept, so every documented number stays; only re-evaluating these checkpoints is no longer possible. Full list: `logs/deleted_models_2026-12-03.txt` (79 folders).
+
+| Removed | Size | Notes |
+|:--------|:----:|:------|
+| `models/finetune_unfrozen/` (all 44 runs: CVC-FP, R3D, WAFFLE) | 5.2 GB | Pre-fix unfrozen fine-tunes, superseded by `cvc_lr_es/lr1e-4` and `lossscale/` |
+| `models/finetune_mlstruct/mlstruct-s40_*` (20 runs) | 2.4 GB | Pre-fix MLSTRUCT-FP s40, superseded by `lossscale/mlstruct/`; native runs kept |
+| `models/cvc_lr_es/lr3e-5/` (20 runs) | 3.7 GB | Fixed CVC-FP runs at the LR that lost on validation for all four models |
+| 12 `models/cab2_cab2_hpo_trial32_v2m_*` folders | 0.8 GB | Aborted / retried k-fold runs of folds 4, 5, 6, 8, 9; the finished run of each fold is kept and referenced |
+| Killed / empty runs | 0.2 GB | MLSTRUCT-FP V2M split 0 killed by the container rebuild (rerun); empty `cab1_lossabl_cab1_full_s2_*_20261201-201640` |
+
+`models/` went from 45 to 33 GB. Not removed (still needed): frozen fine-tunes (`models/finetune/`), MLSTRUCT-FP native, the CubiCasa k-fold / HPO models, the seed-2 loss-ablation runs and all of `models/lossscale/` (unselected LRs: about 5 GB, removable once threshold tuning is settled). Unreferenced data: only `data/tfrecords/cvc_legacy_colorY` (0.3 GB).
+
+### Disk cleanup (Dec 10, 2026)
+
+User request; list in `logs/deleted_2026-12-10.txt`. Python caches, the pip cache and temp files were also removed.
+
+| Removed | Size | Why |
+|---|---|---|
+| `models/lossscale/{waffle/lr3e-5, r3d/lr1e-5, mlstruct/lr3e-5}/` | 5.2 GB | LRs rejected on validation; result JSONs kept in `results/lossscale/` |
+| `models/finetune_mlstruct/` (the 20 native runs) | 2.4 GB | Pre-fix MLSTRUCT-FP native models; results kept in `results/mlstruct/finetune/`. No native weights remain (threshold tuning on them can no longer be rerun) |
+| `logs/kfold_*.log`, `logs/hpo_*.log` | 0.7 GB | Aug–Oct CubiCasa k-fold / HPO training logs; the log paths in §4 no longer exist. Results, models and Optuna DBs kept |
+
+`models/` went from 35 to 28 GB, `logs/` from 0.9 GB to 0.16 GB.
 
 Earlier, verbose versions of the four result MDs were kept in `results/trash/`. They were removed on Oct 14, 2026. They're still in git history: `git show dc617cc:results/trash/<file>.md`.
 

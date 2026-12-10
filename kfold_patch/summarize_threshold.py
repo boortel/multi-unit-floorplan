@@ -63,8 +63,12 @@ def main():
              'reported results (reproduced to < 0.01% of pixels). Inference only, no retraining. Values in %, '
              'mean ± std over CV test splits (R3D: one run, official test split); Δ = tuned − argmax, (n/N↑) = '
              'splits that improved. **Stopped 2026-11-25 after 72/128 runs:** R3D and CVC-FP complete, WAFFLE unfrozen partial, '
-             'MLSTRUCT-FP one split only. Only MLSTRUCT-FP showed a real gain, so the tuned numbers are noted but not used '
-             'in the result tables. Note: mIoU here averages all classes including bg, while COMPARISON_paper_sota.md '
+             'MLSTRUCT-FP one split only. A second MLSTRUCT-FP pass (`mlstruct/`, Dec 1–2) completed all 20 s40 runs and 5 of 20 '
+             'native runs before it was stopped. Only MLSTRUCT-FP shows a real gain (s40: +1.8 to +4.0 wall IoU, 5/5 splits, '
+             'by trading recall for precision), so the tuned numbers are noted but not used in the result tables. '
+             '**All runs here use pre-fix models** (fine-tuned without fp16 loss scaling, selected on val loss; see '
+             'COMPARISON_paper_sota.md §3c). The fix itself raises MLSTRUCT-FP wall IoU more than this tuning did (tuning still '
+             'gives the higher precision, at lower recall), so tuning must be redone on the fixed models (`cvc_lr_es/lr1e-4/`, `lossscale/`). Note: mIoU here averages all classes including bg, while COMPARISON_paper_sota.md '
              'averages walls and openings for R3D / CVC-FP / WAFFLE.', '']
     for title, sub, ds, scale in GROUPS:
         sel = [r for r in runs if r['_sub'] == sub and r['dataset'] == ds and r.get('scale') == scale]

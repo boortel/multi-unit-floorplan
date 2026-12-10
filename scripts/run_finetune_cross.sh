@@ -3,7 +3,8 @@
 # and CVC-FP / WAFFLE (5-fold CV, 60/20/20; DATASETS=waffle). One sequential lane per model x backbone (4 lanes in parallel).
 # Env overrides: GPU_CAB1 / GPU_CAB2 (default 0 / 1), DATASETS (default "r3d cvc"), LR (default 1e-5),
 # EPOCHS (default 150), UNFREEZE=1 (also train the backbone; writes to results/finetune_unfrozen and
-# models/finetune_unfrozen unless OUT / MODELS_OUT are set). Example (CVC only, everything on GPU 0):
+# models/finetune_unfrozen unless OUT / MODELS_OUT are set), FT_ARGS (extra finetune_cross_dataset.py flags, e.g.
+# "--monitor val_miou --loss_scale"). Example (CVC only, everything on GPU 0):
 #   GPU_CAB1=0 GPU_CAB2=0 DATASETS=cvc LR=3e-5 EPOCHS=300 bash scripts/run_finetune_cross.sh
 cd "$(dirname "$0")/.."
 mkdir -p logs/finetune
@@ -19,7 +20,7 @@ run() { # gpu model backbone dataset split  (skips runs that already have a resu
   if compgen -G "$OUT/$4_$2_$3_split$5_*.json" > /dev/null; then echo "skip $4 $2 $3 split$5"; return; fi
   CUDA_VISIBLE_DEVICES=$1 python kfold_patch/finetune_cross_dataset.py --model $2 --backbone $3 \
     --checkpoint "${CK[$2:$3]}" --dataset $4 --split $5 --lr ${LR:-1e-5} --epochs ${EPOCHS:-150} \
-    --out $OUT --models_out $MODELS_OUT $EXTRA > $LOGS/$4_$2_$3_split$5.log 2>&1
+    --out $OUT --models_out $MODELS_OUT $EXTRA $FT_ARGS > $LOGS/$4_$2_$3_split$5.log 2>&1
 }
 for key in cab1:EfficientNetB4 cab1:EfficientNetV2M cab2:EfficientNetB4 cab2:EfficientNetV2M; do
   m=${key%:*}; b=${key#*:}; gpu=$([ $m = cab1 ] && echo ${GPU_CAB1:-0} || echo ${GPU_CAB2:-1})

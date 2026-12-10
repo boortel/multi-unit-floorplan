@@ -1,6 +1,6 @@
 # Ablation plan: CAB1 + CAB2 champions, no retraining
 
-Status (2026-11-26): **everything has run.** The inference-time ablation (screen and main phase), the loss ablation by retraining (§9, §13) and the idle-latency benchmark are done and committed. Results are in `results/ablation_inference/SUMMARY_main.md` and `results/loss_ablation/SUMMARY.md`; the latest status is §12–13. The final write-up (§8.3 item 4) is [`results/ABLATION_inference.md`](../results/ABLATION_inference.md) (2026-11-26). Sections 1–11 are kept as the plan and log at the time they were written. **Deferred follow-up (2026-11-26):** a retrained AC / attention ablation (15 runs, ≈ 105 GPU-h), see `results/ABLATION_inference.md` §7.
+Status (2026-11-26): **everything has run.** The inference-time ablation (screen and main phase), the loss ablation by retraining (§9, §13) and the idle-latency benchmark are done and committed. Results are in `results/ablation_inference/SUMMARY_main.md` and `results/loss_ablation/SUMMARY.md`; the latest status is §12–13. The final write-up (§8.3 item 4) is [`results/ABLATION_inference.md`](../results/ABLATION_inference.md) (2026-11-26). Sections 1–11 are kept as the plan and log at the time they were written. **Deferred follow-up (2026-11-26):** a retrained AC / attention ablation (15 runs, ≈ 105 GPU-h), see `results/ABLATION_inference.md` §7. **Second loss-ablation seed (2026-12-01/02): started, then stopped by the user, not evaluated** (§14).
 
 Original status: **plan only, nothing run yet.** Revised 2026-11-17. Scope agreed with the user: study **only the current best models**, with **the setup that produced the current best results**, and **no retraining**.
 
@@ -303,3 +303,14 @@ All jobs were stopped by hand. GPU 0 and 2 are free again.
 - **Latency:** the loss variants do not change inference cost (41.7–41.8 ms CAB1, 43.1–43.2 ms CAB2). Any difference is within measurement noise.
 - **Idle latency for every inference-ablation step:** fold 0, 400 images, each model alone on idle GPU 2 (`results/ablation_inference/timing_idle/main/`). All variants are 41.4–42.1 ms (CAB1) and 42.7–43.5 ms (CAB2). The spread is noise: the mean-ablation edits change weights, not the graph, so these variants cost the same as the full model. The idle CMs reproduce the main-phase fold-0 values (S0 rel. diff vs reference 9e-6 / 3e-6).
 - **Summaries** now include **mean IoU (all)** (with background, = the `results/official` headline; S0 = 61.37 / 61.99 matches) with its Δ, and both latency columns ("shared" = indicative, "idle" = report this).
+
+## 14. Second seed of the loss ablation (2026-12-01/02, stopped)
+
+Follow-up to the caveat in §13 (one seed, and the champions come from a different training run).
+- `train_config.py` now honours `seed` in the config: seed + 1000 × fold. Before this, no training run was seeded.
+- Configs `kfold_patch/loss_ablation/{cab1,cab2}_{auf,full}_s2.py` (generated per fold in `generated/*_s2_f*.py`): `auf_s2` = L1 (AUF loss only), `full_s2` = L3 (the champion configuration), both `seed=2`, so L1 and L3 are now trained in the same run setup.
+- Runner: `VARIANTS="auf_s2 full_s2" GPU_A=.. GPU_B=.. bash scripts/run_loss_ablation.sh`. About 5–6 h per run on a shared A100; `full_s2` needs more GPU memory than `auf_s2`.
+- **Stopped by the user after 4 of 20 runs.** Complete (100 epochs): cab1 auf_s2 folds 0 and 1, cab2 auf_s2 fold 0, cab2 full_s2 fold 0. So the only complete same-seed L1 vs L3 pair is CAB2 fold 0.
+- Interrupted with a `saved_model.pb` (delete or rename before resuming, or `done_already()` skips them): cab1 full_s2 fold 1 (epoch 67, `models/cab1_lossabl_cab1_full_s2_v2m_..._20261202-020707/1/`), cab2 auf_s2 fold 1 (epoch 34, `models/cab2_lossabl_cab2_auf_s2_v2m_..._20261202-054743/1/`). cab1 full_s2 fold 0 never trained (out of memory at startup; its empty folder was deleted on 2026-12-03).
+- Not evaluated: `kfold_patch/eval_loss_ablation.py` needs extending for the `_s2` variants. `COMPARISON_paper_sota.md` §7b item 7 stays open.
+

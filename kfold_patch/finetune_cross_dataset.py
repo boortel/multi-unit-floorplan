@@ -86,7 +86,8 @@ def subset(path, n_total, idx, n_up):
     keep = tf.constant(np.isin(np.arange(n_total), idx))
     ds = floorplans.load_dataset(path, normalize=False, classes=CLASSES, n_upsample=n_up)
     ds = ds.enumerate().filter(lambda i, x: tf.gather(keep, i))
-    return ds.map(lambda i, x: (x[0], x[1][..., :3]))
+    # static channel count: augment() needs it for the crop size (regressed in cc0a1df, crashed R3D/CVC/WAFFLE)
+    return ds.map(lambda i, x: (x[0], tf.ensure_shape(x[1][..., :3], [None, None, 3])))
 
 
 def augment(img, mask):
@@ -179,13 +180,28 @@ def adabn(model, ds):
     return len(bns)
 
 
-def confusion(model, ds):
-    cm = np.zeros((3, 3), np.int64)
+def confusion(model, ds, n=3):
+    cm = np.zeros((n, n), np.int64)
     for img, mask in ds.batch(1):
         p = tf.argmax(model(img, training=False)[0], -1).numpy().ravel()
         t = tf.argmax(mask[0], -1).numpy().ravel()
-        cm += np.bincount(t * 3 + p, minlength=9).reshape(3, 3)
+        cm += np.bincount(t * n + p, minlength=n * n).reshape(n, n)
     return cm
+
+
+class ValMIoU(tf.keras.callbacks.Callback):
+    """Adds logs['val_miou'] = mean IoU over the foreground classes on the validation set (the metric that is
+    reported), so checkpointing / LR reduction / early stopping can select on it instead of the focal val loss.
+    Must come before the callbacks that read it."""
+
+    def __init__(self, ds, n_cls):
+        super().__init__()
+        self.ds, self.n_cls = ds, n_cls
+
+    def on_epoch_end(self, epoch, logs=None):
+        cm = confusion(self.model, self.ds, self.n_cls)
+        logs['val_miou'] = float(np.mean(metrics(cm)['iou'][1:]))
+        print(f' - val_miou: {logs["val_miou"]:.4f}', flush=True)
 
 
 # ---------------------------------------------------------------- MLSTRUCT-FP (PNG folders, crops, tiled test)
@@ -287,6 +303,11 @@ def main():
     ap.add_argument('--out', default='results/finetune')
     ap.add_argument('--models_out', default='models/finetune')
     ap.add_argument('--unfreeze', action='store_true', help='also fine-tune the backbone (BN stays frozen)')
+    ap.add_argument('--monitor', default='val_loss', choices=['val_loss', 'val_miou'],
+                    help='quantity for best checkpoint, LR reduction and early stopping (val_miou = fg mean IoU on val)')
+    ap.add_argument('--min_epochs', type=int, default=0, help='early stopping cannot trigger before this epoch')
+    ap.add_argument('--loss_scale', action='store_true',
+                    help='wrap Adam in a LossScaleOptimizer (the checkpoints compute in mixed_float16)')
     args = ap.parse_args()
     sm.set_framework('tf.keras')
     tf.random.set_seed(args.split)
@@ -328,13 +349,18 @@ def main():
     n_trainable = int(sum(v.shape.num_elements() for v in model.trainable_variables))
     print(f'unfrozen backbone layers: {n_unfrozen}, trainable params: {n_trainable}', flush=True)
 
-    model.compile(optimizer=tf.keras.optimizers.Adam(args.lr), loss=loss_functions.asym_unified_focal_loss(n_cls))
+    opt = tf.keras.optimizers.Adam(args.lr)
+    if args.loss_scale:
+        opt = tf.keras.mixed_precision.LossScaleOptimizer(opt)
+    model.compile(optimizer=opt, loss=loss_functions.asym_unified_focal_loss(n_cls))
     tag = f'{ds_tag}_{args.model}_{args.backbone}_split{args.split}_{time.strftime("%Y%m%d-%H%M%S")}'
     ckpt = os.path.join(args.models_out, tag, 'best.weights.h5')
     os.makedirs(os.path.dirname(ckpt), exist_ok=True)
-    cbs = [tf.keras.callbacks.ModelCheckpoint(ckpt, monitor='val_loss', save_best_only=True, save_weights_only=True),
-           tf.keras.callbacks.ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=8, min_lr=1e-7),
-           tf.keras.callbacks.EarlyStopping(monitor='val_loss', patience=args.patience)]
+    mon, mode = args.monitor, ('max' if args.monitor == 'val_miou' else 'min')
+    cbs = ([ValMIoU(va, n_cls)] if not ml or mon == 'val_miou' else []) + [
+        tf.keras.callbacks.ModelCheckpoint(ckpt, monitor=mon, mode=mode, save_best_only=True, save_weights_only=True),
+        tf.keras.callbacks.ReduceLROnPlateau(monitor=mon, mode=mode, factor=0.5, patience=8, min_lr=1e-7),
+        tf.keras.callbacks.EarlyStopping(monitor=mon, mode=mode, patience=args.patience, start_from_epoch=args.min_epochs)]
     tic = time.time()
     hist = model.fit(tr, validation_data=va.batch(1), epochs=args.epochs, callbacks=cbs, verbose=2, **fit_kw)
     model.load_weights(ckpt)
@@ -344,7 +370,10 @@ def main():
     res = {'model': args.model, 'backbone': args.backbone, 'checkpoint': args.checkpoint, 'dataset': args.dataset,
            'scale': args.scale if ml else None, 'steps_per_epoch': fit_kw.get('steps_per_epoch'),
            'split': args.split, 'n_train': len(sp['train'][1]), 'n_val': len(sp['val'][1]), 'n_test': len(sp['test'][1]),
-           'epochs_run': len(hist.history['loss']), 'best_epoch': int(np.argmin(hist.history['val_loss'])) + 1,
+           'epochs_run': len(hist.history['loss']),
+           'best_epoch': int((np.argmax if mode == 'max' else np.argmin)(hist.history[mon])) + 1,
+           'monitor': mon, 'min_epochs': args.min_epochs, 'loss_scale': args.loss_scale, 'patience': args.patience,
+           'history': {k: [float(x) for x in v] for k, v in hist.history.items()},
            'minutes': (time.time() - tic) / 60, 'lr': args.lr, 'aug': 'geom+photo', 'n_bn_adabn': n_bn,
            'backbone_frozen': not args.unfreeze, 'n_unfrozen_layers': n_unfrozen, 'n_trainable_params': n_trainable,
            'cm_zeroshot': cm_zero.tolist(), 'cm_adabn': cm_ada.tolist(), 'cm_finetuned': cm_ft.tolist(),

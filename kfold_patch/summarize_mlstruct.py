@@ -1,8 +1,9 @@
 """
 Summarise the MLSTRUCT-FP runs into results/mlstruct/SUMMARY.md (also printed).
 
-Inputs: results/mlstruct/zeroshot/*.npz (evaluate_mlstruct.py) and results/mlstruct/finetune/*.json
-(finetune_cross_dataset.py --dataset mlstruct). Latest file wins per (scale, model, backbone, checkpoint set).
+Inputs: results/mlstruct/zeroshot/*.npz (evaluate_mlstruct.py), results/mlstruct/finetune/*.json
+(finetune_cross_dataset.py --dataset mlstruct) and results/lossscale/mlstruct/lr*/*.json (the rerun with the
+training fix, scripts/run_lossscale_rest.sh). Latest file wins per (scale, model, backbone, checkpoint set).
 All numbers are bg / wall at native resolution; "+/-" = std over the 5 CV test folds.
 """
 import glob
@@ -79,8 +80,16 @@ def finetune():
     return runs
 
 
+def fixed():
+    runs = {}  # (lr, model, backbone, split) -> result, latest file wins
+    for f in sorted(glob.glob('results/lossscale/mlstruct/lr*/*.json')):
+        r = json.load(open(f))
+        runs[(os.path.basename(os.path.dirname(f))[2:], r['model'], r['backbone'], r['split'])] = r
+    return runs
+
+
 def main():
-    zs, ft = zeroshot(), finetune()
+    zs, ft, fx = zeroshot(), finetune(), fixed()
     out = ['# MLSTRUCT-FP results (bg / wall)', '',
            'Protocol: 5-fold CV over 934 plan images (seed 0; split k: test = fold k, val = fold k+1), '
            'tiled inference (768 px tiles, 25% overlap, Hann-weighted softmax averaging), predictions upsampled '
@@ -117,6 +126,29 @@ def main():
                 out.append(row(f'{m.upper()} {SHORT[b]} {phase}{n}', [wall_metrics(c) for c in cms],
                                wall_metrics(np.sum(cms, 0))))
 
+    out += ['', '## 3c. Fine-tuned, backbone unfrozen, with the training fix (s40)', '',
+            'Rerun of §3a with Adam in a `LossScaleOptimizer` (the CubiCasa checkpoints compute in fp16; without '
+            'loss scaling small gradients underflowed and training stalled), checkpoint / LR reduction / early '
+            'stopping on val mean IoU (patience 25, no stop before epoch 20), ≤300 epochs × 500 steps. LR chosen '
+            'on split-0 validation only (`kfold_patch/pick_lr_on_val.py`): split 0 runs at both LRs, splits 1–4 '
+            'only at the chosen one. Source: `results/lossscale/` (`scripts/run_lossscale_rest.sh`). '
+            '"previous, same splits" = the §3a runs on exactly the splits done so far, for a like-for-like comparison. '
+            'Rows with fewer than 5 splits are interim.', '', HEADER]
+    lrs = sorted({k[0] for k in fx})
+    for m, b in ORDER:
+        for lr in lrs:
+            ks = [k for k in range(D.N_FOLDS) if (lr, m, b, k) in fx]
+            if not ks:
+                continue
+            n = f' ({len(ks)}/5 splits: {",".join(map(str, ks))})' if len(ks) < D.N_FOLDS else ''
+            cms = [np.array(fx[(lr, m, b, k)]['cm_finetuned']) for k in ks]
+            out.append(row(f'{m.upper()} {SHORT[b]} fixed, LR {lr}{n}', [wall_metrics(c) for c in cms],
+                           wall_metrics(np.sum(cms, 0))))
+            prev = [np.array(ft[('s40', m, b, k)]['cm_finetuned']) for k in ks if ('s40', m, b, k) in ft]
+            if len(ks) < D.N_FOLDS and len(prev) == len(ks):
+                out.append(row(f'{m.upper()} {SHORT[b]} previous, same splits', [wall_metrics(c) for c in prev],
+                               wall_metrics(np.sum(prev, 0))))
+
     out += ['', '## 4. Comparison with published MLSTRUCT-FP results', '',
             '| Method | ' + ' | '.join(c for _, c in COLS) + ' |', '|---' * (len(COLS) + 1) + '|']
     for name, d in LIT:
@@ -129,6 +161,13 @@ def main():
                 pf = [wall_metrics(np.array(r['cm_finetuned'])) for r in rs]
                 best.append(f'| **Ours {m.upper()} {SHORT[b]}, fine-tuned ({s}, 5-fold CV)** | '
                             + ' | '.join(cell([p[k] for p in pf]) for k, _ in COLS) + ' |')
+    for m, b in ORDER:
+        for lr in lrs:
+            ks = [k for k in range(D.N_FOLDS) if (lr, m, b, k) in fx]
+            if len(ks) == D.N_FOLDS:
+                pf = [wall_metrics(np.array(fx[(lr, m, b, k)]['cm_finetuned'])) for k in ks]
+                best.append(f'| **Ours {m.upper()} {SHORT[b]}, fine-tuned with the training fix (s40, LR {lr}, 5-fold CV)** | '
+                            + ' | '.join(cell([p[k] for p in pf]) for k, _ in COLS) + ' |')
     out += best
     out += ['', 'Notes: Paek et al. report a single run on an "original split" that MLSTRUCT-FP does not define; '
             'their per-class accuracy is recall and their mIoU includes background. v1 Table 9 used a random '
@@ -136,9 +175,11 @@ def main():
             'can fall into different folds (same limitation as both references). MLSTRUCT-FP labels structural '
             'walls only, so thin partition walls that CubiCasa models segment count as false positives zero-shot. '
             'All numbers use plain argmax (p_wall > 0.5). A validation-tuned cutoff (kfold_patch/tune_threshold.py; '
-            'tested on CAB1 V2M s40 split 0 only) picks p_wall > 0.73. On test it gives wall IoU 79.0 -> 80.8, mIoU 89.2 -> 90.1, '
-            'precision 82.0 -> 86.1 and recall 95.6 -> 92.9. On R3D / CVC-FP / WAFFLE the same tuning changes mIoU by only '
-            '-0.6 to +0.6, so it is not applied anywhere (results/threshold_tuning/SUMMARY.md).']
+            'all 5 s40 splits of the §3a models) picks p_wall > 0.72-0.85. On test it gives wall IoU +1.8 to +4.0 '
+            '(CAB1 V2M 76.6 -> 80.6), precision +6 to +8 and recall -4 to -5. On R3D / CVC-FP / WAFFLE the same tuning changes mIoU by only '
+            '-0.6 to +0.6, so it is not applied anywhere (results/threshold_tuning/SUMMARY.md). These thresholds were tuned on '
+            'the pre-fix models; with the training fix (§3c) precision rises without any tuning, and tuning must be '
+            'redone on the fixed models.']
     text = '\n'.join(out) + '\n'
     os.makedirs('results/mlstruct', exist_ok=True)
     open('results/mlstruct/SUMMARY.md', 'w').write(text)

@@ -1,0 +1,54 @@
+{
+ "source": "results/mlstruct/finetune/mlstruct-native_cab1_EfficientNetB4_split3_20261124-065622.json",
+ "dataset": "mlstruct",
+ "scale": "native",
+ "model": "cab1",
+ "backbone": "EfficientNetB4",
+ "split": 3,
+ "backbone_frozen": false,
+ "classes": [
+  "bg",
+  "wall"
+ ],
+ "step": 0.1,
+ "range": 3.0,
+ "offsets": [
+  -1.5
+ ],
+ "p_wall_threshold": 0.8175744761936437,
+ "val_miou_argmax": 0.8544059897353087,
+ "val_miou_tuned": 0.8637298636364226,
+ "repro_diff_frac": 9.426919089488349e-08,
+ "cm_argmax": [
+  [
+   11429908177,
+   92237649
+  ],
+  [
+   23481064,
+   292811410
+  ]
+ ],
+ "cm_tuned": [
+  [
+   11457452893,
+   64692933
+  ],
+  [
+   37462615,
+   278829859
+  ]
+ ],
+ "cm_finetuned_stored": [
+  [
+   11429907780,
+   92238046
+  ],
+  [
+   23481225,
+   292811249
+  ]
+ ],
+ "test_miou_argmax": 0.8533605066078183,
+ "test_miou_tuned": 0.8615138237887003
+}
