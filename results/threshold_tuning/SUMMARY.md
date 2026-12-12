@@ -1,6 +1,6 @@
 # Validation-tuned decision thresholds (fine-tuned models)
 
-Decision rule `argmax_c(log p_c + b_c)`, `b_bg = 0`: one log-odds offset per foreground class, chosen on each run's **validation** split (the split used for early stopping) to maximise mean IoU over all classes, grid [-3, 3] step 0.1, then applied once to the test split. `b = 0` is the plain argmax of the reported results (reproduced to < 0.01% of pixels). Inference only, no retraining. Values in %, mean ± std over CV test splits (R3D: one run, official test split); Δ = tuned − argmax, (n/N↑) = splits that improved. **Stopped 2026-11-25 after 72/128 runs:** R3D and CVC-FP complete, WAFFLE unfrozen partial, MLSTRUCT-FP one split only. A second MLSTRUCT-FP pass (`mlstruct/`, Dec 1–2) completed all 20 s40 runs and 5 of 20 native runs before it was stopped. Only MLSTRUCT-FP shows a real gain (s40: +1.8 to +4.0 wall IoU, 5/5 splits, by trading recall for precision), so the tuned numbers are noted but not used in the result tables. **All runs here use pre-fix models** (fine-tuned without fp16 loss scaling, selected on val loss; see COMPARISON_paper_sota.md §3c). The fix itself raises MLSTRUCT-FP wall IoU more than this tuning did (tuning still gives the higher precision, at lower recall), so tuning must be redone on the fixed models (`cvc_lr_es/lr1e-4/`, `lossscale/`). Note: mIoU here averages all classes including bg, while COMPARISON_paper_sota.md averages walls and openings for R3D / CVC-FP / WAFFLE.
+Decision rule `argmax_c(log p_c + b_c)`, `b_bg = 0`: one log-odds offset per foreground class, chosen on each run's **validation** split (the split used for early stopping) to maximise mean IoU over all classes, grid [-3, 3] step 0.1, then applied once to the test split. `b = 0` is the plain argmax of the reported results (reproduced to < 0.01% of pixels). Inference only, no retraining. Values in %, mean ± std over CV test splits (R3D: one run, official test split); Δ = tuned − argmax, (n/N↑) = splits that improved. **Stopped 2026-11-25 after 72/128 runs:** R3D and CVC-FP complete, WAFFLE unfrozen partial, MLSTRUCT-FP one split only. A second MLSTRUCT-FP pass (`mlstruct/`, Dec 1–2) completed all 20 s40 runs and 5 of 20 native runs before it was stopped. Only MLSTRUCT-FP shows a real gain (s40: +1.8 to +4.0 wall IoU, 5/5 splits, by trading recall for precision), so the tuned numbers are noted but not used in the result tables. **All runs here use pre-fix models** (fine-tuned without fp16 loss scaling, selected on val loss; see COMPARISON_paper_sota.md §3c). The fix itself raises MLSTRUCT-FP wall IoU more than this tuning did (tuning still gives the higher precision, at lower recall), so tuning was redone on the fixed models (`cvc_lr_es/lr1e-4/`, `lossscale/mlstruct/lr1e-4/`; the **fp16 fix** sections at the end, 2026-12-11: CVC-FP ±0.1, MLSTRUCT-FP s40 wall IoU +3.1 to +3.5). Note: mIoU here averages all classes including bg, while COMPARISON_paper_sota.md averages walls and openings for R3D / CVC-FP / WAFFLE.
 
 ## R3D, decoder-only fine-tuning (frozen backbone)
 
@@ -67,3 +67,21 @@ Decision rule `argmax_c(log p_c + b_c)`, `b_bg = 0`: one log-odds offset per for
 | Model | n | Wall IoU argmax | Wall IoU tuned | Δ | mIoU (bg+wall) argmax | mIoU (bg+wall) tuned | Δ | Wall Prec argmax | Wall Prec tuned | Δ | Wall Rec argmax | Wall Rec tuned | Δ | offsets (mean) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | CAB1 B4 | 5 | 72.3 ± 4.5 | 73.3 ± 4.2 | +1.0 (5/5↑) | 85.7 ± 2.4 | 86.2 ± 2.2 | +0.5 (5/5↑) | 78.2 ± 4.3 | 82.0 ± 3.3 | +3.8 (5/5↑) | 90.7 ± 3.3 | 87.3 ± 2.6 | -3.4 (0/5↑) | -1.3 (p_wall > 0.77) |
+
+## **fp16 fix** CVC-FP, backbone unfrozen (cvc_lr_es/lr1e-4)
+
+| Model | n | mIoU argmax | mIoU tuned | Δ | Walls IoU argmax | Walls IoU tuned | Δ | Openings IoU argmax | Openings IoU tuned | Δ | offsets (mean) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| CAB1 B4 | 5 | 87.4 ± 1.0 | 87.5 ± 1.0 | +0.1 (3/5↑) | 84.1 ± 1.6 | 84.4 ± 1.8 | +0.3 (4/5↑) | 78.9 ± 2.0 | 78.8 ± 2.0 | -0.0 (1/5↑) | -2.0, -1.0 |
+| CAB1 V2M | 5 | 88.1 ± 0.9 | 88.2 ± 0.9 | +0.1 (4/5↑) | 84.3 ± 1.4 | 84.6 ± 1.5 | +0.3 (4/5↑) | 80.9 ± 2.2 | 80.9 ± 2.3 | +0.0 (3/5↑) | -1.9, -1.0 |
+| CAB2 B4 | 5 | 87.9 ± 1.0 | 88.0 ± 1.0 | +0.1 (4/5↑) | 84.3 ± 1.5 | 84.6 ± 1.6 | +0.3 (4/5↑) | 80.2 ± 2.2 | 80.2 ± 2.2 | -0.0 (3/5↑) | -1.6, -1.0 |
+| CAB2 V2M | 5 | 88.2 ± 0.8 | 88.2 ± 0.9 | +0.0 (3/5↑) | 84.5 ± 1.5 | 84.6 ± 1.6 | +0.1 (3/5↑) | 80.8 ± 1.5 | 80.9 ± 1.6 | +0.0 (2/5↑) | -1.6, -1.1 |
+
+## **fp16 fix** MLSTRUCT-FP s40, backbone unfrozen (lossscale/mlstruct/lr1e-4)
+
+| Model | n | Wall IoU argmax | Wall IoU tuned | Δ | mIoU (bg+wall) argmax | mIoU (bg+wall) tuned | Δ | Wall Prec argmax | Wall Prec tuned | Δ | Wall Rec argmax | Wall Rec tuned | Δ | offsets (mean) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| CAB1 B4 | 5 | 81.9 ± 0.8 | 85.0 ± 0.9 | +3.1 (5/5↑) | 90.7 ± 0.4 | 92.3 ± 0.5 | +1.6 (5/5↑) | 83.8 ± 0.8 | 89.8 ± 0.8 | +6.0 (5/5↑) | 97.3 ± 0.7 | 94.0 ± 0.8 | -3.3 (0/5↑) | -2.0 (p_wall > 0.88) |
+| CAB1 V2M | 5 | 82.1 ± 0.8 | 85.3 ± 1.0 | +3.1 (5/5↑) | 90.8 ± 0.4 | 92.4 ± 0.5 | +1.6 (5/5↑) | 83.9 ± 0.5 | 90.0 ± 0.7 | +6.0 (5/5↑) | 97.5 ± 0.7 | 94.2 ± 0.8 | -3.3 (0/5↑) | -2.1 (p_wall > 0.89) |
+| CAB2 B4 | 5 | 83.1 ± 1.0 | 86.5 ± 0.9 | +3.5 (5/5↑) | 91.3 ± 0.5 | 93.1 ± 0.5 | +1.8 (5/5↑) | 84.9 ± 1.0 | 91.6 ± 0.8 | +6.7 (5/5↑) | 97.5 ± 0.5 | 94.0 ± 0.9 | -3.4 (0/5↑) | -2.2 (p_wall > 0.90) |
+| CAB2 V2M | 5 | 83.1 ± 1.0 | 86.6 ± 1.1 | +3.4 (5/5↑) | 91.3 ± 0.5 | 93.1 ± 0.5 | +1.8 (5/5↑) | 84.9 ± 0.9 | 91.4 ± 0.9 | +6.6 (5/5↑) | 97.6 ± 0.6 | 94.2 ± 0.7 | -3.4 (0/5↑) | -2.1 (p_wall > 0.89) |

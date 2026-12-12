@@ -4,7 +4,8 @@
 # native (slowest, last). One queue served by LANES_PER_GPU lanes on each GPU in GPUS; finished runs are skipped,
 # so the script can be re-run after an interruption. Ends with kfold_patch/summarize_threshold.py.
 # Env: GPUS (default "0 2"), LANES_PER_GPU (default 2), SKIP_NATIVE=1 to leave out MLSTRUCT-FP native,
-# SRCS to replace the list of result JSONs.
+# SRCS to replace the list of result JSONs. Runs from results/lossscale/ and results/cvc_lr_es/ (models with
+# the fp16 loss-scaling fix) go to $OUT/fixed/.
 cd "$(dirname "$0")/.."
 export TF_FORCE_GPU_ALLOW_GROWTH=true
 GPUS=${GPUS:-0 2}; LANES_PER_GPU=${LANES_PER_GPU:-2}
@@ -16,6 +17,7 @@ srcs="results/finetune/*.json results/finetune_unfrozen/*.json results/mlstruct/
 [ -n "$SRCS" ] && srcs=$SRCS  # e.g. SRCS="results/mlstruct/finetune/*.json" (MLSTRUCT-FP only)
 for f in $srcs; do
   sub=$(basename $(dirname $f)); [ $sub = finetune ] && [[ $f == results/mlstruct/* ]] && sub=mlstruct
+  [[ $f == results/lossscale/* || $f == results/cvc_lr_es/* ]] && sub=fixed  # fp16-fix models (Dec 2026)
   echo "$OUT/$sub/$(basename $f)|${sub}_$(basename $f .json)|python kfold_patch/tune_threshold.py $f --out $OUT/$sub" >> $Q
 done
 echo "$(wc -l < $Q) jobs queued"

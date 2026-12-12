@@ -1,0 +1,77 @@
+{
+ "source": "results/cvc_lr_es/lr1e-4/cvc_cab2_EfficientNetV2M_split2_20261201-164451.json",
+ "dataset": "cvc",
+ "scale": null,
+ "model": "cab2",
+ "backbone": "EfficientNetV2M",
+ "split": 2,
+ "backbone_frozen": false,
+ "classes": [
+  "bg",
+  "walls",
+  "openings"
+ ],
+ "step": 0.1,
+ "range": 3.0,
+ "offsets": [
+  -0.8,
+  -0.8
+ ],
+ "p_wall_threshold": null,
+ "val_miou_argmax": 0.8798151074036539,
+ "val_miou_tuned": 0.8802038429267632,
+ "repro_diff_frac": 3.1913807189542485e-06,
+ "cm_argmax": [
+  [
+   9521123,
+   19904,
+   19991
+  ],
+  [
+   17985,
+   266086,
+   1745
+  ],
+  [
+   10211,
+   1773,
+   168190
+  ]
+ ],
+ "cm_tuned": [
+  [
+   9525390,
+   17747,
+   17881
+  ],
+  [
+   19558,
+   264571,
+   1687
+  ],
+  [
+   11350,
+   1721,
+   167103
+  ]
+ ],
+ "cm_finetuned_stored": [
+  [
+   9521118,
+   19900,
+   20000
+  ],
+  [
+   17985,
+   266083,
+   1748
+  ],
+  [
+   10215,
+   1771,
+   168188
+  ]
+ ],
+ "test_miou_argmax": 0.8970780440612551,
+ "test_miou_tuned": 0.8987654906982786
+}

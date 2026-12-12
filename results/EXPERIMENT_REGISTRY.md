@@ -23,7 +23,8 @@ results/
 ├── lossscale/             R3D / WAFFLE / MLSTRUCT-FP s40 unfrozen with the same fix, <dataset>/lr<lr>/, SUMMARY.md (§5, §5b)
 ├── mlstruct/             MLSTRUCT-FP (bg / wall): zeroshot/ and finetune/ runs, SUMMARY.md (§5b)
 ├── finetune_on_cubicasa/ Fine-tuned models re-scored on the CubiCasa5k test set (forgetting), <source>/*.npz, checkpoints/, SUMMARY.md (§5f)
-├── threshold_tuning/     Validation-tuned decision thresholds for fine-tuned runs (stopped, partial, pre-fix models), SUMMARY.md, mlstruct/ (§5c)
+├── threshold_tuning/     Validation-tuned decision thresholds for fine-tuned runs, SUMMARY.md; pre-fix: finetune*/, mlstruct/; fp16-fix models: fixed/ (§5c)
+├── waffle_openings/      WAFFLE openings error analysis: SUMMARY.md, FINDINGS.md, GAP_AWARE.md, per_image.csv, examples/, predictions/ (§5h)
 ├── loss_ablation/        Loss ablation by retraining (folds 0–4), SUMMARY.md (§5d)
 ├── ablation_inference/   Inference-time component ablation (no retraining), SUMMARY_{screen,main}.md (§5d)
 ├── official_cubicasa5k/  Official CubiCasa5K checkpoint through our evaluation, all sets and protocols (§5e)
@@ -194,11 +195,13 @@ Headline: fine-tuned CAB1 V2M s40 wall recall 95.8, wall IoU 76.6, mIoU (bg + wa
 
 **Rerun with the training fix (Dec 2–4, 2026; complete, 24 runs, all OK).** Same runner as §5 (`scripts/run_lossscale_rest.sh`), s40, `--steps_per_epoch 500`, cheaper LR protocol: phase A ran split 0 at LR 1e-4 and 3e-5 for all four models; `pick_lr_on_val.py` chose 1e-4 for all four on split-0 val; phase B ran splits 1–4 at 1e-4 (16 runs, ~4–5 h each, GPUs 2 + 3, finished 2026-12-04 09:15 UTC). Outputs `lossscale/mlstruct/lr*/`, `models/lossscale/mlstruct/`; summarised by `summarize_mlstruct.py` (§3c) and `summarize_lossscale.py`. 5-fold CV, previous → fixed wall IoU: CAB1 B4 75.9 → 81.9, CAB1 V2M 76.6 → 82.1, CAB2 B4 65.9 → 83.1, CAB2 V2M 71.9 → 83.1 (precision 83.8–84.9, recall 97.3–97.6, mIoU 90.7–91.3). So the over-segmentation was mostly the training bug. Native resolution has not been rerun.
 
-## 5c. Decision-threshold tuning (Nov 25, 2026; stopped)
+## 5c. Decision-threshold tuning (Nov 25, 2026; fixed models Dec 10–11, 2026)
 
 `kfold_patch/tune_threshold.py` loads a fine-tuned run's weights, picks per-class log-odds offsets on its validation split (max mIoU, grid ±3, step 0.1) and applies them once to test. No retraining. Runner: `scripts/run_threshold_tuning.sh` (re-runnable, skips finished runs). Summary: `kfold_patch/summarize_threshold.py` → `threshold_tuning/SUMMARY.md`. Stopped after 72 of 128 runs: R3D and CVC-FP done, WAFFLE mostly done, MLSTRUCT-FP only CAB1 V2M s40 split 0. The test mIoU change is +0.1 on R3D, +0.2 to +0.6 on CVC-FP and −0.6 to +0.2 on WAFFLE. MLSTRUCT-FP gains +1.8 wall IoU on its one split. So all reported numbers stay plain argmax, and the tuned result is only noted in the MDs.
 
 A second pass on the MLSTRUCT-FP models (`SRCS=...mlstruct...`, Dec 1–2) was stopped by the user after 25 of 40 jobs (`threshold_tuning/mlstruct/`: all 20 s40 runs, 5 native), because those models predate the loss-scale fix. On s40 it gives +1.8 to +4.0 wall IoU in 5/5 splits (precision +6 to +8, recall −4 to −5). **All threshold results here belong to pre-fix models**; tuning must be redone on `cvc_lr_es/lr1e-4/` and `lossscale/mlstruct/lr1e-4/` (`tune_threshold.py` reads the `weights` path from the JSON).
+
+**Fixed models (Dec 10–11, 2026; complete, 40/40):** `SRCS="results/cvc_lr_es/lr1e-4/*.json results/lossscale/mlstruct/lr1e-4/*.json" GPUS=0 bash scripts/run_threshold_tuning.sh` → `threshold_tuning/fixed/` (the runner sends both sources there; `summarize_threshold.py` has two "fp16 fix" sections). CVC-FP: +0.0 to +0.1 mIoU, nothing. MLSTRUCT-FP s40: wall IoU +3.1 to +3.5 (to 85.0–86.6), mIoU (bg+wall) +1.6 to +1.8, precision +6.0 to +6.7, recall −3.3 to −3.4, cutoff p_wall > 0.88–0.90, 5/5 splits for every model. b = 0 reproduces every stored confusion matrix. One run (CAB1 B4 split 1) was killed three times from outside the container (once GPU OOM on the shared GPU, twice SIGKILL with no OOM record) and finished on an idle GPU 0. Reported tables stay argmax.
 
 ## 5d. Ablation studies on CubiCasa5k (Nov 17–23, 2026)
 
@@ -210,7 +213,7 @@ Plan, log and results: [`docs/ABLATION_PLAN.md`](../docs/ABLATION_PLAN.md).
   * Idle latency is 41–42 ms (CAB1) and 43 ms (CAB2) per 768² image. The CPU-computed statistics contained NaN; they were recomputed on GPU and the old ones are kept in `stats/cpu_nan/` and `screen_nanstats/` (do not use).
 * **Loss ablation by retraining** (folds 0–4, 20 runs). `kfold_patch/loss_ablation/`, `scripts/run_loss_ablation.sh`, `kfold_patch/eval_loss_ablation.py` → `loss_ablation/SUMMARY.md`. Models: `models/{cab1,cab2}_lossabl_*`.
   * The extra loss terms do not help: focal + AWL only is +0.7 (CAB1) and +1.65 (CAB2, 5/5 folds) mIoU (fg) over the champion.
-  * **Second seed (Dec 1–2, stopped by the user, not evaluated).** `train_config.py` now honours `seed` (seed + 1000 × fold; earlier runs were unseeded). Configs `kfold_patch/loss_ablation/{cab1,cab2}_{auf,full}_s2.py` (L1 = AUF only, L3 = champion, seed 2), runner `VARIANTS="auf_s2 full_s2" bash scripts/run_loss_ablation.sh`. Complete: cab1 auf_s2 folds 0–1, cab2 auf_s2 fold 0, cab2 full_s2 fold 0. Two interrupted runs have a `saved_model.pb` (cab1 full_s2 fold 1 at epoch 67, cab2 auf_s2 fold 1 at epoch 34) and must be removed before resuming, or the runner skips them. `eval_loss_ablation.py` needs extending for `_s2`.
+  * **Second seed (Dec 1–2, stopped by the user, not evaluated; dropped for good 2026-12-10, models kept).** `train_config.py` now honours `seed` (seed + 1000 × fold; earlier runs were unseeded). Configs `kfold_patch/loss_ablation/{cab1,cab2}_{auf,full}_s2.py` (L1 = AUF only, L3 = champion, seed 2), runner `VARIANTS="auf_s2 full_s2" bash scripts/run_loss_ablation.sh`. Complete: cab1 auf_s2 folds 0–1, cab2 auf_s2 fold 0, cab2 full_s2 fold 0. Two interrupted runs have a `saved_model.pb` (cab1 full_s2 fold 1 at epoch 67, cab2 auf_s2 fold 1 at epoch 34) and must be removed before resuming, or the runner skips them. `eval_loss_ablation.py` needs extending for `_s2`.
 * **Write-up:** [`ABLATION_inference.md`](ABLATION_inference.md) (Nov 26) covers both studies, compares them with the supplement's original ablation tables, and lists the paper-vs-code differences.
 
 ## 5e. Official checkpoint, resolution, boundary and reconstruction (Nov 25–27, 2026)
@@ -245,6 +248,12 @@ Headline:
 ## 5g. R2V / LIFULL (prepared Dec 10, 2026; no runs yet)
 
 NII-IDR access granted 2026-12-10. `data/r2v/` (git-ignored; tracked description `docs/R2V_DATA.md`, list `docs/r2v_lifull_images.txt`): `r2v_lifull_images.txt` = the 1,279 LIFULL images with an R2V vector annotation (`<2>/<2>/<28 hex>/<NNNN>.jpg`), `annotations/` = those annotations (art-programmer/FloorplanTransformation @ 929e7a3), `splits_deepfloorplan/` = DeepFloorplan's 679 / 100 lists (renumbered files, zlzeng/DeepFloorplan @ 819db23). Liu et al.'s split was never published. Next steps: `TODO.md` §2.
+
+## 5h. WAFFLE openings error analysis (Dec 11–12, 2026)
+
+`kfold_patch/diagnose_waffle_openings.py` (inference only) on the four `lossscale/waffle/lr1e-4/` model sets, each plan scored once by its test split → `waffle_openings/{SUMMARY.md, per_image.csv, predictions/*.npz}`; overlays by `kfold_patch/waffle_openings_overlay.py` → `waffle_openings/examples/`. Write-up: `waffle_openings/FINDINGS.md`. Result: the 40–46 openings IoU is mainly inconsistent opening labels in the benchmark, not boundary noise or wall / opening confusion.
+
+**Gap-aware score (Dec 12):** `kfold_patch/waffle_gap_aware.py` (CPU, re-scores `predictions/*.npz`) → `waffle_openings/GAP_AWARE.md`. Opening sites = labelled / predicted opening pieces within T px of a labelled wall (touching pieces merged); the extent is forgiven where label and prediction share a site. Openings IoU 40.2–45.7 → 53.1–58.0 (T = 8) / 60.4–65.0 (T = 16); site F1 67–70 for any T. Diagnostic only; the tables keep plain IoU.
 
 ## 6. Archive Contents
 

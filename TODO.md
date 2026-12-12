@@ -32,7 +32,7 @@ Context: `results/HANDOVER_2026-12.md` (state, what ran, file list). Results: `r
 
 ## 3. Open work from the fp16 fix
 
-- [ ] Threshold tuning on the fixed models: `SRCS=` in `scripts/run_threshold_tuning.sh` →
+- [x] **Done 2026-12-11** (40/40, `results/threshold_tuning/fixed/`; MLSTRUCT-FP wall IoU +3.1 to +3.5, CVC-FP ±0.1). Threshold tuning on the fixed models: `SRCS=` in `scripts/run_threshold_tuning.sh` →
       `results/lossscale/mlstruct/lr1e-4/` and `results/cvc_lr_es/lr1e-4/`; then
       `python kfold_patch/summarize_threshold.py`, and update COMPARISON §5b and the MLSTRUCT notes.
 - [ ] Optional: MLSTRUCT-FP native resolution with the fix (~7 h per run); the frozen-backbone rows (still pre-fix);
@@ -43,10 +43,12 @@ Context: `results/HANDOVER_2026-12.md` (state, what ran, file list). Results: `r
 
 ## 4. Other open items (COMPARISON §7b)
 
-- [ ] Loss ablation, seed 2: finish or drop (HANDOVER §3a; 4 / 20 runs; delete the two interrupted dirs before
-      resuming; item 7).
+- [x] Loss ablation, seed 2: **dropped 2026-12-10** (user decision). 4 / 20 runs complete, not evaluated; all
+      model dirs kept, notes in HANDOVER §3a and REGISTRY §5d. §7b item 7 stays open as a known limitation.
 - [ ] CubiCasa: rebuild the TFRecords with the D-2 resolution fix and evaluate on a curated subset (items 1, 6).
-- [ ] WAFFLE openings (40–46 IoU): no diagnosis yet (item 4).
+- [x] WAFFLE openings (40–46 IoU): **diagnosed 2026-12-11**, mainly inconsistent opening labels in the benchmark
+      (`results/waffle_openings/FINDINGS.md`; item 4). Gap-aware score done 2026-12-12 (`GAP_AWARE.md`: IoU +13 at
+      T = 8, site F1 67–70; diagnostic only). Optional follow-ups listed in FINDINGS.
 - [ ] Forgetting (§7c): if one model for all datasets is wanted, try fine-tuning with mixed CubiCasa batches.
 - [ ] ImageNet-only / from-scratch in-domain baseline (item 10).
 - [ ] Decide: delete `data/tfrecords/cvc_legacy_colorY` (0.3 GB, unreferenced).

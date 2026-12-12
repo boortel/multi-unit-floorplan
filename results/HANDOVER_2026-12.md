@@ -86,6 +86,9 @@ are already saved in `data/predictions/cubicasa_val/official_cubicasa5k/`.
 
 ### 3a. Loss ablation, seed 2
 
+**Dropped 2026-12-10 (user decision):** it will not be finished or evaluated. The notes below are kept as a record,
+and all six model dirs are kept (≈ 0.5 GB). §7b item 7 (single-seed loss ablation) stays as a stated limitation.
+
 `train_config.py` now honours `seed` in the config: seed + 1000 × fold. Before this, no training run was seeded.
 The configs are `kfold_patch/loss_ablation/{cab1,cab2}_{auf,full}_s2.py`:
 - `auf_s2` = L1, AUF loss only;
@@ -109,6 +112,8 @@ The runner is `VARIANTS="auf_s2 full_s2" GPU_A=.. GPU_B=.. bash scripts/run_loss
 - About 5–6 h per run on a shared A100. The `full_s2` config needs more GPU memory than `auf`.
 
 ### 3b. MLSTRUCT-FP threshold tuning
+
+**Done 2026-12-11 on the fixed models** (CVC-FP and MLSTRUCT-FP, 40/40, `results/threshold_tuning/fixed/`; REGISTRY §5c, COMPARISON §5b). The text below describes the earlier, pre-fix pass.
 
 `scripts/run_threshold_tuning.sh` with `SRCS=...mlstruct...` completed 25 of 40 jobs into
 `results/threshold_tuning/mlstruct/`. It was stopped because those MLSTRUCT-FP models predate the loss-scale fix.
@@ -199,19 +204,26 @@ still running. Check that the GPUs are visible after the rebuild before restarti
   (frozen) and −15 to −27 (unfrozen, fixed), 6-class foreground mIoU −22 to −37, stairs → ~0. Written into
   COMPARISON §7b item 10 + new §7c + Summary, OVERVIEW summary, REGISTRY §5f.
 
+## 4d. WAFFLE openings diagnosis and gap-aware score (2026-12-11/12)
+
+The 40–46 openings IoU is mainly inconsistent opening labels in the benchmark (`results/waffle_openings/FINDINGS.md`).
+A gap-aware score that forgives the extent of an opening where label and prediction mark the same wall breach
+(`kfold_patch/waffle_gap_aware.py` → `GAP_AWARE.md`, CPU only) gives openings IoU 53.1–58.0 (T = 8) / 60.4–65.0
+(T = 16) and opening-site F1 67–70. It is a diagnostic, not used in the result tables. REGISTRY §5h, COMPARISON §4.
+
 ## 5. What is left to do
 
 (Superseded as a checklist by [`TODO.md`](../TODO.md); kept for detail.)
 
 1. ~~Replace the interim MLSTRUCT-FP numbers~~ (done 2026-12-10, §4c).
-2. Redo the threshold tuning on the fixed models: MLSTRUCT-FP (`results/lossscale/mlstruct/lr<chosen>/`) and
+2. ~~Redo the threshold tuning on the fixed models~~ (done 2026-12-11, REGISTRY §5c): MLSTRUCT-FP (`results/lossscale/mlstruct/lr<chosen>/`) and
    CVC-FP (`results/cvc_lr_es/lr1e-4/`). `scripts/run_threshold_tuning.sh` takes `SRCS=`.
    `kfold_patch/tune_threshold.py` reads the `weights` path from the JSON.
 3. Optional:
    - MLSTRUCT-FP native resolution with the fix (about 7 h per run);
    - the frozen-backbone rows (still pre-fix; leave them with a note or rerun);
    - CVC-FP without photometric augmentation.
-4. Loss ablation seed 2: finish or drop it (§3a). §7b item 7 is still open.
+4. ~~Loss ablation seed 2: finish or drop it (§3a).~~ Dropped 2026-12-10; §7b item 7 stays as a limitation.
 5. Optionally extend `summarize_all_datasets.py` with the fixed runs and regenerate `ALL_DATASETS_tables.md`.
 6. ~~Delete the unselected-LR checkpoints~~ (done 2026-12-10, REGISTRY §6 "Disk cleanup (Dec 10, 2026)"; also deleted: pre-fix MLSTRUCT-FP native models and the old CubiCasa training / HPO logs). Was: the unselected-LR checkpoints in `models/lossscale/` (WAFFLE 3e-5, R3D 1e-5,
    MLSTRUCT-FP 3e-5; about 5 GB) can be deleted.

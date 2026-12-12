@@ -1,0 +1,54 @@
+{
+ "source": "results/lossscale/mlstruct/lr1e-4/mlstruct-s40_cab1_EfficientNetV2M_split0_20261202-134736.json",
+ "dataset": "mlstruct",
+ "scale": "s40",
+ "model": "cab1",
+ "backbone": "EfficientNetV2M",
+ "split": 0,
+ "backbone_frozen": false,
+ "classes": [
+  "bg",
+  "wall"
+ ],
+ "step": 0.1,
+ "range": 3.0,
+ "offsets": [
+  -2.1
+ ],
+ "p_wall_threshold": 0.8909031788043871,
+ "val_miou_argmax": 0.9037508435887311,
+ "val_miou_tuned": 0.9191810038465247,
+ "repro_diff_frac": 7.924782726670376e-09,
+ "cm_argmax": [
+  [
+   11494622596,
+   60249958
+  ],
+  [
+   7432861,
+   299218521
+  ]
+ ],
+ "cm_tuned": [
+  [
+   11519725468,
+   35147086
+  ],
+  [
+   17823760,
+   288827622
+  ]
+ ],
+ "cm_finetuned_stored": [
+  [
+   11494622604,
+   60249950
+  ],
+  [
+   7432822,
+   299218560
+  ]
+ ],
+ "test_miou_argmax": 0.9048374054947204,
+ "test_miou_tuned": 0.9202229677329234
+}

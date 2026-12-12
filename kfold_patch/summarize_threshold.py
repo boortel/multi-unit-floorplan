@@ -24,6 +24,8 @@ GROUPS = [  # (title, sub-directory, dataset, scale)
     ('WAFFLE, backbone unfrozen', 'finetune_unfrozen', 'waffle', None),
     ('MLSTRUCT-FP s40, backbone unfrozen', 'mlstruct', 'mlstruct', 's40'),
     ('MLSTRUCT-FP native, backbone unfrozen', 'mlstruct', 'mlstruct', 'native'),
+    ('**fp16 fix** CVC-FP, backbone unfrozen (cvc_lr_es/lr1e-4)', 'fixed', 'cvc', None),
+    ('**fp16 fix** MLSTRUCT-FP s40, backbone unfrozen (lossscale/mlstruct/lr1e-4)', 'fixed', 'mlstruct', 's40'),
 ]
 
 
@@ -68,7 +70,7 @@ def main():
              'by trading recall for precision), so the tuned numbers are noted but not used in the result tables. '
              '**All runs here use pre-fix models** (fine-tuned without fp16 loss scaling, selected on val loss; see '
              'COMPARISON_paper_sota.md §3c). The fix itself raises MLSTRUCT-FP wall IoU more than this tuning did (tuning still '
-             'gives the higher precision, at lower recall), so tuning must be redone on the fixed models (`cvc_lr_es/lr1e-4/`, `lossscale/`). Note: mIoU here averages all classes including bg, while COMPARISON_paper_sota.md '
+             'gives the higher precision, at lower recall), so tuning was redone on the fixed models (`cvc_lr_es/lr1e-4/`, `lossscale/mlstruct/lr1e-4/`; the **fp16 fix** sections at the end, 2026-12-11: CVC-FP ±0.1, MLSTRUCT-FP s40 wall IoU +3.1 to +3.5). Note: mIoU here averages all classes including bg, while COMPARISON_paper_sota.md '
              'averages walls and openings for R3D / CVC-FP / WAFFLE.', '']
     for title, sub, ds, scale in GROUPS:
         sel = [r for r in runs if r['_sub'] == sub and r['dataset'] == ds and r.get('scale') == scale]
