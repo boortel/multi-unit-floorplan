@@ -88,7 +88,7 @@ python -c "import tensorflow as tf; print('GPUs:', tf.config.list_physical_devic
 
 ## Latest Results Summary
 
-V2M rows were trained after the Sept 8 audit fixes and with HPO configs. B4 / V2S rows were trained before them. See the caveat in [EXPERIMENT_REGISTRY.md](EXPERIMENT_REGISTRY.md#1-official-results).
+V2M rows were trained after the Sept 8 audit fixes and with HPO configs. B4 / V2S rows were trained before them. See the caveat in [EXPERIMENT_REGISTRY.md](../results/EXPERIMENT_REGISTRY.md#1-official-results).
 
 ### Test Set (400 images)
 
@@ -126,15 +126,15 @@ V2M rows were trained after the Sept 8 audit fixes and with HPO configs. B4 / V2
 
 | Model | Backbone | Folds | Config | Hyperparameters |
 |:------|:---------|:-----:|:-------|:----------------|
-| CAB1 V2M (HPO t21) | EfficientNetV2M | 10 | `kfold_patch/eval_cab1_hpo_v2m.py` | filters small, hhdc=False, cam=5, aaf=[4,8], plateau |
-| CAB2 V2M (HPO t32) | EfficientNetV2M | 10 | `kfold_patch/eval_cab2_hpo_v2m.py` | filters small, hhdc=3, cam=1, aaf=[2,4,8], plateau |
-| CAB1 B4 HPO t52 (Oct) | EfficientNetB4 | 10 | `kfold_patch/eval_cab1_hpo_b4.py` | filters small, hhdc=False, cam=3, aaf=[2,4,8], cosine-warmup |
-| CAB2 B4 retrain (Oct) | EfficientNetB4 | 10 | `kfold_patch/eval_cab2_b4_cubicasa.py` | hhdc=False, cam=3, aaf=[2,4] — 5 folds ≤91.5% test acc |
-| CAB1 B4 | EfficientNetB4 | 10 | `kfold_patch/eval_cab1_b4_cubicasa.py` | hhdc=7, cam=5, aaf=[2,4] |
-| CAB2 B4 | EfficientNetB4 | 10 | `kfold_patch/eval_cab2_b4_cubicasa.py` | hhdc=False, cam=3, aaf=[2,4] |
-| CAB1 V2S | EfficientNetV2S | 10 | `kfold_patch/eval_cab1_cubicasa.py` | hhdc=7, cam=5, aaf=[2,4] |
-| CAB2 V2S | EfficientNetV2S | 10 | `kfold_patch/eval_cab2_cubicasa.py` | hhdc=False, cam=3, aaf=[2,4] |
+| CAB1 V2M (HPO t21) | EfficientNetV2M | 10 | `configs/kfold/eval_cab1_hpo_v2m.py` | filters small, hhdc=False, cam=5, aaf=[4,8], plateau |
+| CAB2 V2M (HPO t32) | EfficientNetV2M | 10 | `configs/kfold/eval_cab2_hpo_v2m.py` | filters small, hhdc=3, cam=1, aaf=[2,4,8], plateau |
+| CAB1 B4 HPO t52 (Oct) | EfficientNetB4 | 10 | `configs/kfold/eval_cab1_hpo_b4.py` | filters small, hhdc=False, cam=3, aaf=[2,4,8], cosine-warmup |
+| CAB2 B4 retrain (Oct) | EfficientNetB4 | 10 | `configs/kfold/eval_cab2_b4_cubicasa.py` | hhdc=False, cam=3, aaf=[2,4] — 5 folds ≤91.5% test acc |
+| CAB1 B4 | EfficientNetB4 | 10 | `configs/kfold/eval_cab1_b4_cubicasa.py` | hhdc=7, cam=5, aaf=[2,4] |
+| CAB2 B4 | EfficientNetB4 | 10 | `configs/kfold/eval_cab2_b4_cubicasa.py` | hhdc=False, cam=3, aaf=[2,4] |
+| CAB1 V2S | EfficientNetV2S | 10 | `configs/kfold/eval_cab1_cubicasa.py` | hhdc=7, cam=5, aaf=[2,4] |
+| CAB2 V2S | EfficientNetV2S | 10 | `configs/kfold/eval_cab2_cubicasa.py` | hhdc=False, cam=3, aaf=[2,4] |
 | CubiCasa5k | VGG16 | 10 | Pre-trained reference | Multi-task heatmap heads |
 | Zeng | VGG16 | 10 | Pre-trained reference | Multi-dilation aggregation |
 
-> **Audit Fixes Applied:** E-4 (batch aggregation), E-5 (ε division guards), E-6 (frequency-weight normalization), D-1/D-2 (nearest-neighbor interpolation). See [`docs/CODEBASE_AUDIT.md`](../docs/CODEBASE_AUDIT.md).
+> **Audit Fixes Applied:** E-4 (batch aggregation), E-5 (ε division guards), E-6 (frequency-weight normalization), D-1/D-2 (nearest-neighbor interpolation). See [`docs/CODEBASE_AUDIT.md`](CODEBASE_AUDIT.md).

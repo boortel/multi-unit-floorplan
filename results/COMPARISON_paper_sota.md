@@ -1,6 +1,8 @@
 # CAB1/CAB2 (EfficientNet B4 / V2M) vs. Kratochvila et al. and published methods
 
-Compiled 2026-11-09; fine-tuning sections (§2c, §3c) added 2026-11-09/10; WAFFLE (§4, §4b) added 2026-11-11; backbone-unfrozen fine-tuning rows added 2026-11-13; MLSTRUCT-FP (§5b) added 2026-11-24; official CubiCasa5K checkpoint, resolution, boundary and reconstruction metrics (§1b, §1c) added 2026-11-27; all-dataset table without Kratochvila et al. (§6) and paper vs. repo comparison with weaknesses (§7) added 2026-12-01; CVC-FP training fix with the LR chosen on validation (§3c) and validation-tuned room post-processing (§1c) added 2026-12-02; the same training fix for R3D (§2c) and WAFFLE (§4), with interim MLSTRUCT-FP results (§5b), added 2026-12-03; final 5-fold MLSTRUCT-FP results with the fix (§5b, §6, §7) and the CubiCasa forgetting check (§7b item 10, §7c) added 2026-12-10. Original paper: Kratochvila et al., *Recognizing and Reconstructing a Multi-Unit Floor Plan*, arXiv:2408.01526 (v2, 2026), Tables III–IV.
+**Status:** living document, current results · **Last updated:** 2026-12-12 · Change log: [Document history](#document-history) at the end.
+
+Original paper: Kratochvila et al., *Recognizing and Reconstructing a Multi-Unit Floor Plan*, arXiv:2408.01526 (v2, 2026), Tables III–IV.
 
 For one comparable 3-class view of all datasets, see [`OVERVIEW_all_datasets.md`](OVERVIEW_all_datasets.md). For related work not cited by Kratochvila et al. (Knechtel 2024, MuraNet, MitUNet, SALI-FP, new datasets) and suggested experiments, see [`LITERATURE_REVIEW.md`](LITERATURE_REVIEW.md).
 
@@ -575,3 +577,17 @@ The checkpoints start at walls IoU 69.8–72.7 and 5-class foreground mIoU 53.7�
 - Graumann et al., Rotation Invariance in Floor Plan Digitization using Zernike Moments, arXiv 2025 — https://arxiv.org/abs/2504.03241
 - Dodge, Xu, Stenger, Parsing Floor Plan Images, MVA 2017 — https://bjornstenger.github.io/papers/dodge_mva2017.pdf
 - Versailles-FP dataset paper (U-Net on CVC-FP) — https://www.researchgate.net/publication/350088184_Versailles-FP_dataset_Wall_Detection_in_Ancient
+
+## Document history
+
+- Compiled 2026-11-09.
+- Fine-tuning sections (§2c, §3c) added 2026-11-09/10.
+- WAFFLE (§4, §4b) added 2026-11-11.
+- Backbone-unfrozen fine-tuning rows added 2026-11-13.
+- MLSTRUCT-FP (§5b) added 2026-11-24.
+- Official CubiCasa5K checkpoint, resolution, boundary and reconstruction metrics (§1b, §1c) added 2026-11-27.
+- All-dataset table without Kratochvila et al. (§6) and paper vs. repo comparison with weaknesses (§7) added 2026-12-01.
+- CVC-FP training fix with the LR chosen on validation (§3c) and validation-tuned room post-processing (§1c) added 2026-12-02.
+- The same training fix for R3D (§2c) and WAFFLE (§4), with interim MLSTRUCT-FP results (§5b), added 2026-12-03.
+- Final 5-fold MLSTRUCT-FP results with the fix (§5b, §6, §7) and the CubiCasa forgetting check (§7b item 10, §7c) added 2026-12-10.
+- 2026-12-12: header and history reorganised; threshold re-tuning on the fixed models and WAFFLE openings diagnosis / gap-aware score added.

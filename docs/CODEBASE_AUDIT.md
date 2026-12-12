@@ -339,7 +339,7 @@ fw = true_totals / (true_totals.sum() - true_totals[0] + eps)
 
 ### ✅🔄 D-1: Mask Resized with Bilinear Interpolation (Corrupts Labels)
 
-**File:** [datasets/floorplans.py](../datasets/floorplans.py#L286-L297), [kfold_patch/floorplans_kfold.py](../kfold_patch/floorplans_kfold.py#L286-L297)  
+**File:** [datasets/floorplans.py](../datasets/floorplans.py#L286-L297)  
 **Status:** ✅ Fixed (September 8, 2026) — requires retraining for effect
 
 **What was wrong:**
@@ -361,7 +361,7 @@ mask = tf.image.resize(mask, [height, width], method='nearest')
 
 ### ✅🔄 D-2: Resolution Clamping Destroys Aspect Ratio
 
-**File:** [datasets/floorplans.py](../datasets/floorplans.py#L220-L225), [kfold_patch/floorplans_kfold.py](../kfold_patch/floorplans_kfold.py#L220-L225)  
+**File:** [datasets/floorplans.py](../datasets/floorplans.py#L220-L225)  
 **Status:** ✅ Fixed (September 8, 2026) — requires retraining for effect
 
 **What was wrong:**

@@ -29,14 +29,14 @@ echo "======================================================================"
 
 if [[ "${TARGET}" == "cab1" || "${TARGET}" == "all" ]]; then
     echo "Launching CAB1 (B4, HHDC=7, CAM=5) on GPU ${GPU_CAB1}..."
-    CUDA_VISIBLE_DEVICES="${GPU_CAB1}" python train_config.py kfold_patch/eval_cab1_b4_cubicasa.py > logs/kfold_cab1_b4.log 2>&1 &
+    CUDA_VISIBLE_DEVICES="${GPU_CAB1}" python train_config.py configs/kfold/eval_cab1_b4_cubicasa.py > logs/kfold_cab1_b4.log 2>&1 &
     PID_CAB1=$!
     echo "CAB1 started in background (PID ${PID_CAB1}). Logs: logs/kfold_cab1_b4.log"
 fi
 
 if [[ "${TARGET}" == "cab2" || "${TARGET}" == "all" ]]; then
     echo "Launching CAB2 (B4, HHDC=False, CAM=3) on GPU ${GPU_CAB2}..."
-    CUDA_VISIBLE_DEVICES="${GPU_CAB2}" python train_config.py kfold_patch/eval_cab2_b4_cubicasa.py > logs/kfold_cab2_b4.log 2>&1 &
+    CUDA_VISIBLE_DEVICES="${GPU_CAB2}" python train_config.py configs/kfold/eval_cab2_b4_cubicasa.py > logs/kfold_cab2_b4.log 2>&1 &
     PID_CAB2=$!
     echo "CAB2 started in background (PID ${PID_CAB2}). Logs: logs/kfold_cab2_b4.log"
 fi

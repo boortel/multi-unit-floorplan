@@ -1,15 +1,15 @@
-_base_ = ['../configs/base/default_runtime.py', '../configs/base/default_model.py', '../configs/datasets/cubicasa5k.py']
+_base_ = ['../base/default_runtime.py', '../base/default_model.py', '../datasets/cubicasa5k.py']
 
-model_type = 'cab1'
-exp_name = 'cab1_hpo_trial52_b4'
-backbone = 'EfficientNetB4'
+model_type = 'cab2'
+exp_name = 'cab2_hpo_trial32_v2m'
+backbone = 'EfficientNetV2M'
 filters = [16, 32, 64, 128, 256]
 n_up_sample_block = len(filters) + 1
 output_activation = 'Softmax'
 batch_norm = True
 aaf = [2, 4, 8]
-hhdc = False
-cam = 3
+hhdc = 3
+cam = 1
 
 loss_functions = ['asym_unified_focal_loss', 'heatmap_regression_loss', 'adaptive_affinity_loss', 'AutomaticWeightedLoss']
 
@@ -17,9 +17,9 @@ loss_functions = ['asym_unified_focal_loss', 'heatmap_regression_loss', 'adaptiv
 batch_size = 4
 epochs = 100
 
-lr_scheduler = 'cosine-decay-warmup'
-lr_min = 7.08e-07
-warmup_epochs = 4
+lr_scheduler = 'reduce-lr-on-plateau'
+lr_min = 9.64e-06
+warmup_epochs = 10
 
 ## K-Fold specs
 kFold = 10

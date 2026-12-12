@@ -1,5 +1,5 @@
 # Necessary fields for training
-_base_ = ['../configs/base/default_runtime.py', '../configs/base/default_model.py', '../configs/datasets/cubicasa5k.py']
+_base_ = ['../base/default_runtime.py', '../base/default_model.py', '../datasets/cubicasa5k.py']
 
 ## Train specs
 exp_name = 'CubiCasa5k_Original'

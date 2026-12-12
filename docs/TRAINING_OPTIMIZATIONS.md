@@ -59,7 +59,7 @@ Prior to optimization, a full 10-fold cross-validation run for CAB1/CAB2 took ~1
 ### 2.3 In-Memory Dataset Caching (`tf.data`)
 * **Problem:** The entire dataset was deserialized from raw TFRecord protobufs and resized via CPU image operations on every single epoch, creating a constant CPU/disk bottleneck.
 * **Solution:**
-  In [`datasets/floorplans.py`](../datasets/floorplans.py#L22-L36) and [`kfold_patch/floorplans_kfold.py`](../kfold_patch/floorplans_kfold.py#L22-L36), inserted `.cache()` immediately after data parsing and before shuffling:
+  In [`datasets/floorplans.py`](../datasets/floorplans.py#L22-L36), inserted `.cache()` immediately after data parsing and before shuffling:
   ```python
   if cache:
       train_dataset = train_dataset.cache()
@@ -89,11 +89,9 @@ Prior to optimization, a full 10-fold cross-validation run for CAB1/CAB2 took ~1
 | File | Changes Implemented |
 | :--- | :--- |
 | [`training/loss_functions.py`](../training/loss_functions.py) | Vectorized `adaptive_affinity_loss` with static masked reduction. |
-| [`train_config.py`](../train_config.py) | Enabled `mixed_float16`, XLA JIT, `LossScaleOptimizer`, and 2-GPU limit. |
-| [`kfold_patch/train_config_kfold.py`](../kfold_patch/train_config_kfold.py) | Synchronized mixed precision, XLA JIT, and loss scaling. |
+| [`train_config.py`](../train_config.py) | Enabled `mixed_float16`, XLA JIT, `LossScaleOptimizer`, and 2-GPU limit (used by k-fold training, HPO and ablations). |
 | [`segmentation_models/models/base_model.py`](../segmentation_models/models/base_model.py) | Added `get_scaled_loss` / `get_unscaled_gradients` to `train_step`. |
-| [`datasets/floorplans.py`](../datasets/floorplans.py) | Added in-memory dataset `.cache()` for train, validation, and test sets. |
-| [`kfold_patch/floorplans_kfold.py`](../kfold_patch/floorplans_kfold.py) | Synchronized dataset `.cache()` behavior across k-fold pipeline. |
+| [`datasets/floorplans.py`](../datasets/floorplans.py) | Added in-memory dataset `.cache()` for train, validation, and test sets (k-fold pipeline included). |
 
 ---
 
@@ -103,8 +101,8 @@ Prior to optimization, a full 10-fold cross-validation run for CAB1/CAB2 took ~1
 ```bash
 ./scripts/run_kfold_v2s.sh all 0 1
 ```
-* GPU 0 trains **CAB1** (`kfold_patch/eval_cab1_cubicasa.py`).
-* GPU 1 trains **CAB2** (`kfold_patch/eval_cab2_cubicasa.py`).
+* GPU 0 trains **CAB1** (`configs/kfold/eval_cab1_cubicasa.py`).
+* GPU 1 trains **CAB2** (`configs/kfold/eval_cab2_cubicasa.py`).
 
 ### Option B: Run CAB1 Only (1 GPU)
 ```bash

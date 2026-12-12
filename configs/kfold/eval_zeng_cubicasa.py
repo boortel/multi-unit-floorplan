@@ -1,7 +1,7 @@
-_base_ = ['../configs/base/default_runtime.py', '../configs/base/default_model.py', '../configs/datasets/cubicasa5k.py']
+_base_ = ['../base/default_runtime.py', '../base/default_model.py', '../datasets/cubicasa5k.py']
 
-model_type = 'cubicasa5k'
-exp_name = 'cubicasa5k_eval_cubicasa'
+model_type = 'zeng'
+exp_name = 'zeng_eval_cubicasa'
 backbone = 'vgg16'
 normalize = True
 batch_norm = True

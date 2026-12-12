@@ -30,7 +30,7 @@ Models:
 Dataset:
 - [R3D](https://www.cs.toronto.edu/~fidler/projects/rent3D.html)
 - [CubiCasa5k](https://zenodo.org/records/2613548)
-- [MURF](resources)
+- MURF
 - [CVC-FP](http://dag.cvc.uab.es/resources/floorplans/)
 - [WAFFLE](https://tau-vailab.github.io/WAFFLE/)
 - [MLSTRUCT-FP](https://github.com/MLSTRUCT/MLSTRUCT-FP)
@@ -98,21 +98,52 @@ python evaluate_config.py <config>
 ```
 
 ## Experiments & Evaluation Results
-Comprehensive benchmarks, 10-fold cross-validation evaluations and ablation studies on **CubiCasa5k**, plus zero-shot and fine-tuned evaluations on **R3D, CVC-FP, WAFFLE and MLSTRUCT-FP**, are documented in:
-* **[Experiment Registry Manifest](results/EXPERIMENT_REGISTRY.md):** Complete registry of all training runs, cross-validation logs, and test evaluations.
-* **[Experiment Analysis & 10-Fold Cross-Validation Evaluation](results/experiment_analysis_and_kfold_evaluation.md):** Analysis comparing CAB1 & CAB2 (EfficientNetV2M HPO, EfficientNetB4, EfficientNetV2S) against CubiCasa5k and Zeng baselines on the 400 test images.
-* **[Hyperparameter Search & Recommendations](results/hyperparameter_recommendations.md):** Architecture ablation study (backbones B0–B4, HHDC, CAM, AAF), Optuna HPO studies and the recommended configs.
-* **[Test Set Evaluation Guide & Runbook](results/TEST_EVALUATION_GUIDE.md):** Execution runbook and instructions for running 10-fold test evaluations on GPU.
-* **[Training Accelerations & Optimizations](docs/TRAINING_OPTIMIZATIONS.md):** Mixed precision (`mixed_float16`), XLA JIT, and vectorized loss optimizations providing a ~5×–7× training speedup.
-* **[Literature review](results/LITERATURE_REVIEW.md):** related work not cited by Kratochvila et al. (Paek 2025, SALI-FP, MuraNet, new datasets) and suggested experiments.
-* **[Ablation study](results/ABLATION_inference.md):** write-up of both ablations against the original supplement tables; plan and log in [`docs/ABLATION_PLAN.md`](docs/ABLATION_PLAN.md).
-* **[Ablation plan and results](docs/ABLATION_PLAN.md):** inference-time component ablation ([`results/ablation_inference/`](results/ablation_inference/SUMMARY_main.md)) and loss ablation by retraining ([`results/loss_ablation/`](results/loss_ablation/SUMMARY.md)), Nov 17–23, 2026.
-* **[Official checkpoint, resolution, boundary and reconstruction metrics](results/fullres_boundary/SUMMARY.md):** the public CubiCasa5K checkpoint through our evaluation, full-resolution and tiled scoring, Boundary IoU / BF / clDice, room and wall-graph recovery (Nov 27, 2026).
-* **[Codebase Audit](docs/CODEBASE_AUDIT.md):** Bugs found and fixed in training, evaluation, data pipeline and models (Sept 2026).
-* **[Overview across all datasets](results/OVERVIEW_all_datasets.md):** our models on CubiCasa5k, R3D, CVC-FP and WAFFLE in one comparable 3-class format (zero-shot and fine-tuned with the backbone frozen or unfrozen), MLSTRUCT-FP (bg / wall) in a separate table, the best models against SOTA, and a short summary (Nov 11, 2026; unfrozen fine-tuning added Nov 13, MLSTRUCT-FP Nov 24).
-* **[Comparison with the paper & SOTA](results/COMPARISON_paper_sota.md):** CAB1/CAB2 (B4, V2M) against arXiv:2408.01526 and published methods on CubiCasa5k, R3D, CVC-FP, WAFFLE and MLSTRUCT-FP (§5b, with Paek et al. 2025), both zero-shot and fine-tuned (Nov 2026). MLSTRUCT-FP details: [`results/mlstruct/`](results/mlstruct/SUMMARY.md). Raw results are in [`results/cross_dataset/`](results/cross_dataset/SUMMARY.md), [`results/finetune/`](results/finetune/SUMMARY.md) (backbone frozen) and [`results/finetune_unfrozen/`](results/finetune_unfrozen/SUMMARY.md) (backbone unfrozen).
+CAB1 / CAB2 (EfficientNet B4 / V2M) trained with 10-fold CV on **CubiCasa5k**, evaluated in-domain, zero-shot and
+fine-tuned on **R3D, CVC-FP, WAFFLE and MLSTRUCT-FP**.
 
-> **Key Finding (Oct 14, 2026):** The HPO-tuned **EfficientNetV2M** models are the best on the 400-image test set. **CAB1 V2M reaches 96.37% accuracy and 80.16% foreground (no-BG) accuracy. CAB2 V2M reaches 61.99% macro IoU.** CubiCasa5k scores 95.61% / 61.65% / 51.89%. Door, stair and railing IoU roughly doubled to tripled compared with the earlier B4 models. Note that these models were also the first trained after the audit fixes. See [Section 0 of the Evaluation Report](results/experiment_analysis_and_kfold_evaluation.md#0-hpo-champion-models--efficientnetv2m-october-2026).
+### Start here
+* **[Overview across all datasets](results/OVERVIEW_all_datasets.md):** headline numbers in one comparable 3-class format, best models vs. SOTA, short summary.
+* **[Comparison with the paper & SOTA](results/COMPARISON_paper_sota.md):** detailed per-dataset comparison with Kratochvila et al. (arXiv:2408.01526) and published methods; open weaknesses (§7).
+* **[Experiment registry](results/EXPERIMENT_REGISTRY.md):** index of every run, result folder and script.
+* **[TODO.md](TODO.md):** open work (R2V / LIFULL next).
+
+### Current results (December 2026)
+Fine-tuned = backbone unfrozen with the fp16 loss-scaling fix and LR chosen on validation (the reported results).
+
+| Dataset | Setting | Result | Reference |
+|---|---|---|---|
+| CubiCasa5k | in-domain, 400 test plans | mean IoU (walls + openings) 69.2 (CAB1 V2M); walls IoU 72.8 | official CubiCasa5K checkpoint: walls 69.4 |
+| R3D, CVC-FP, WAFFLE | zero-shot | mean IoU 51.6 averaged (CAB2 V2M); CVC-FP walls IoU 66.5 | official checkpoint 44.8; best published CVC-FP 29.6 |
+| R3D | fine-tuned | mean IoU 84.3–85.6, walls IoU 94.0–94.4, openings recall 87–89 | Kratochvila et al. walls 90; Knechtel openings recall 87–88 |
+| CVC-FP | fine-tuned, 5-fold CV | mean IoU 81.4–82.7, walls IoU 84.0–84.5 | Kratochvila et al. walls 91 |
+| WAFFLE | fine-tuned, 5-fold CV | mean IoU 58.4–61.6; openings IoU 40–46, limited mainly by inconsistent labels ([diagnosis](results/waffle_openings/FINDINGS.md)) | no published fine-tuned result |
+| MLSTRUCT-FP | fine-tuned, 5-fold CV, bg / wall | wall IoU 81.9–83.1, recall 97.3–97.6, mIoU 90.7–91.3; tuned threshold: wall IoU 85.0–86.6 | v1 wall IoU 81–83; Paek et al. mIoU 92 |
+
+Caveats: fine-tuned models are dataset-specific (they lose much of their CubiCasa5k accuracy, COMPARISON §7c), and
+the CubiCasa TFRecords downscale plans to ≤ 812 px without keeping the aspect ratio (COMPARISON §7b item 6).
+
+### Topic write-ups (`results/`)
+* **[Ablation study](results/ABLATION_inference.md):** inference-time component ablation and loss ablation on CubiCasa5k; plan and log in [`docs/ABLATION_PLAN.md`](docs/ABLATION_PLAN.md).
+* **[Official checkpoint, resolution, boundary and reconstruction metrics](results/fullres_boundary/SUMMARY.md):** the public CubiCasa5K checkpoint through our evaluation, full-resolution and tiled scoring, Boundary IoU / BF / clDice, room and wall-graph recovery.
+* **[MLSTRUCT-FP](results/mlstruct/SUMMARY.md)** and **[decision-threshold tuning](results/threshold_tuning/SUMMARY.md)**.
+* **[WAFFLE openings diagnosis](results/waffle_openings/FINDINGS.md)** and **[gap-aware score](results/waffle_openings/GAP_AWARE.md)**.
+* **[CubiCasa5k accuracy after fine-tuning (forgetting)](results/finetune_on_cubicasa/SUMMARY.md)**.
+* **[Literature review](results/LITERATURE_REVIEW.md):** related work not cited by Kratochvila et al. and suggested experiments.
+* **[All generated tables](results/ALL_DATASETS_tables.md):** every model and setting, Rec / F1 / IoU (`kfold_patch/summarize_all_datasets.py`).
+
+### Methods, runbooks and notes (`docs/`)
+* **[Codebase audit](docs/CODEBASE_AUDIT.md):** bugs found and fixed in training, evaluation, data pipeline and models (Sept 2026).
+* **[Training accelerations](docs/TRAINING_OPTIMIZATIONS.md):** mixed precision, XLA JIT and vectorized losses (~5×–7× speedup).
+* **[Test evaluation runbook](docs/TEST_EVALUATION_GUIDE.md):** running the 10-fold CubiCasa5k test evaluations.
+* **[R2V / LIFULL data](docs/R2V_DATA.md):** image list and annotations for the next dataset.
+
+### History
+Finished handovers and the Sep–Oct 2026 CubiCasa5k analyses are in [`results/archive/`](results/archive/) (not maintained).
+
+<details>
+<summary>Earlier milestones (Oct–Nov 2026; numbers before the fp16 training fix)</summary>
+
+> **Key Finding (Oct 14, 2026):** The HPO-tuned **EfficientNetV2M** models are the best on the 400-image test set. **CAB1 V2M reaches 96.37% accuracy and 80.16% foreground (no-BG) accuracy. CAB2 V2M reaches 61.99% macro IoU.** CubiCasa5k scores 95.61% / 61.65% / 51.89%. Door, stair and railing IoU roughly doubled to tripled compared with the earlier B4 models. Note that these models were also the first trained after the audit fixes. See [Section 0 of the Evaluation Report](results/archive/experiment_analysis_and_kfold_evaluation.md#0-hpo-champion-models--efficientnetv2m-october-2026).
 
 > **Cross-dataset (Nov 10, 2026):** Trained only on CubiCasa5k, the best models reach walls IoU of 82.1 on R3D and 66.5 on CVC-FP zero-shot. That is the strongest zero-shot CVC-FP result we found. After fine-tuning only the decoder, walls IoU is **91.2–93.4 on R3D (paper: 90)** and 79–81 on CVC-FP (paper: 88–91). On the WAFFLE benchmark (historic and public buildings, Nov 11) mean IoU goes from 38–39 zero-shot to 55–57 fine-tuned (walls IoU 74–76). Zero-shot walls IoU (54.5–58.1) beats the WAFFLE paper's CubiCasa5K model (48.8). See [the comparison](results/COMPARISON_paper_sota.md).
 
@@ -124,25 +155,21 @@ Comprehensive benchmarks, 10-fold cross-validation evaluations and ablation stud
 
 > **Official CubiCasa5K checkpoint, resolution, boundaries, reconstruction (Nov 27, 2026):** run through our evaluation, the public CubiCasa5K checkpoint scores walls / doors / windows IoU 69.4 / 56.9 / 65.9. CAB1 V2M is ahead on walls (72.8) and CAB2 V2M on doors and windows (59.2 / 69.9). The checkpoint is ahead on railings and recovers more rooms from its predictions (room F1 65.4 vs 57.3). Our models also lead on wall boundaries and connectivity (Boundary IoU 47.5 vs 40.2, clDice 87.2 vs 79.1). The CubiCasa TFRecords predate the D-2 fix: plans were squashed to ≤ 812 px without keeping the aspect ratio, and every reported number is scored on that downscaled mask. Full-resolution scoring costs 3–6 walls IoU. See [§1c of the comparison](results/COMPARISON_paper_sota.md) and [`results/fullres_boundary/SUMMARY.md`](results/fullres_boundary/SUMMARY.md).
 
+</details>
+
 ## Repository layout
 ```
-configs/           Model and dataset configs (mmcv-style)
+configs/           Model and dataset configs (mmcv-style); configs/kfold/ = k-fold / HPO / loss-ablation training configs
 datasets/          Dataset parsing, masks, heatmaps, tfrecord creation
 segmentation_models/, training/, utils/   Models, losses, trainer, helpers
-kfold_patch/       10-fold CV variants, k-fold eval configs, Optuna HPO, evaluator
+kfold_patch/       Experiment scripts: k-fold evaluation, Optuna HPO, cross-dataset fine-tuning, diagnostics, summaries
 scripts/           Shell runners for k-fold training & evaluation (run from repo root)
-results/           Evaluation outputs and result write-ups (see EXPERIMENT_REGISTRY.md)
-docs/              Codebase audit and training-optimization notes
+results/           Evaluation outputs and result write-ups (index: EXPERIMENT_REGISTRY.md; archive/ = historical)
+TODO.md            Open work
+docs/              Codebase audit, training notes, runbooks, ablation plan, R2V data notes
 optuna_*.db        Active Optuna studies (default path used by kfold_patch/optuna_hpo.py)
 models/, logs/, data/   Checkpoints, run logs, datasets (not tracked)
 ```
-
-## TODO:
-- [x] Add Config environment - Done from [mmcv](https://github.com/open-mmlab/mmcv/tree/v1.7.1)
-- [ ] Add [InternImage](https://github.com/OpenGVLab/InternImage/tree/master) backbone
-- [ ] Add [FloorPlanCAD](https://floorplancad.github.io/) dataset, [model](https://arxiv.org/pdf/2105.07147v2.pdf)
-- [x] Add [MLSTRUCT-FP](https://github.com/MLSTRUCT/MLSTRUCT-FP)
-- [x] Add [CVC-FP](http://dag.cvc.uab.es/resources/floorplans/)
 
 # License
 [Apache License v2.0](LICENSE)

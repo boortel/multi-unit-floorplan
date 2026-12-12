@@ -8,7 +8,7 @@ Original status: **plan only, nothing run yet.** Revised 2026-11-17. Scope agree
 
 | | CAB1 | CAB2 |
 |---|---|---|
-| Model | V2M, HPO trial 21 (`kfold_patch/eval_cab1_hpo_v2m.py`) | V2M, HPO trial 32 (`kfold_patch/eval_cab2_hpo_v2m.py`) |
+| Model | V2M, HPO trial 21 (`configs/kfold/eval_cab1_hpo_v2m.py`) | V2M, HPO trial 32 (`configs/kfold/eval_cab2_hpo_v2m.py`) |
 | Checkpoints | `models/cab1_cab1_hpo_trial21_v2m_*` (10 fold models) | `models/cab2_cab2_hpo_trial32_v2m_*` (fold dirs picked as in `evaluate_kfold.find_fold_model_dirs`) |
 | Reference result | `results/official/test/test_kfold_cab1_EfficientNetV2M_20261014-122132_fold_cms.npy` | `…cab2_EfficientNetV2M_20261014-120852…` |
 | Test data | CubiCasa5k official test, 400 plans, 768×768 (`data/tfrecords/cubicasa5k/cubicasa5k_test.tfrecords`) | same |
@@ -233,8 +233,8 @@ Scope agreed with the user: **CAB1 + CAB2 champions, folds 0–4, retrained**, c
 
 | Variant | `loss_functions` | Change vs champion | Config |
 |---|---|---|---|
-| L1 `auf` | focal + AWL | no heatmap, no AAF (`aaf=[]`; the model is then a plain Keras `Model`, AWL log-var still trained) | `kfold_patch/loss_ablation/{cab1,cab2}_auf.py` |
-| L2 `auf_aaf` | focal + AAF + AWL | no heatmap regression | `kfold_patch/loss_ablation/{cab1,cab2}_auf_aaf.py` |
+| L1 `auf` | focal + AWL | no heatmap, no AAF (`aaf=[]`; the model is then a plain Keras `Model`, AWL log-var still trained) | `configs/kfold/loss_ablation/{cab1,cab2}_auf.py` |
+| L2 `auf_aaf` | focal + AAF + AWL | no heatmap regression | `configs/kfold/loss_ablation/{cab1,cab2}_auf_aaf.py` |
 | L3 full | champion | – | existing `models/cab*_hpo_trial*_v2m_*` |
 
 Everything else (backbone, architecture, LR schedule, 100 epochs, batch 4, folds) is inherited from `eval_{cab1,cab2}_hpo_v2m.py`.
@@ -308,7 +308,7 @@ All jobs were stopped by hand. GPU 0 and 2 are free again.
 
 Follow-up to the caveat in §13 (one seed, and the champions come from a different training run).
 - `train_config.py` now honours `seed` in the config: seed + 1000 × fold. Before this, no training run was seeded.
-- Configs `kfold_patch/loss_ablation/{cab1,cab2}_{auf,full}_s2.py` (generated per fold in `generated/*_s2_f*.py`): `auf_s2` = L1 (AUF loss only), `full_s2` = L3 (the champion configuration), both `seed=2`, so L1 and L3 are now trained in the same run setup.
+- Configs `configs/kfold/loss_ablation/{cab1,cab2}_{auf,full}_s2.py` (generated per fold in `generated/*_s2_f*.py`): `auf_s2` = L1 (AUF loss only), `full_s2` = L3 (the champion configuration), both `seed=2`, so L1 and L3 are now trained in the same run setup.
 - Runner: `VARIANTS="auf_s2 full_s2" GPU_A=.. GPU_B=.. bash scripts/run_loss_ablation.sh`. About 5–6 h per run on a shared A100; `full_s2` needs more GPU memory than `auf_s2`.
 - **Stopped by the user after 4 of 20 runs.** Complete (100 epochs): cab1 auf_s2 folds 0 and 1, cab2 auf_s2 fold 0, cab2 full_s2 fold 0. So the only complete same-seed L1 vs L3 pair is CAB2 fold 0.
 - Interrupted with a `saved_model.pb` (delete or rename before resuming, or `done_already()` skips them): cab1 full_s2 fold 1 (epoch 67, `models/cab1_lossabl_cab1_full_s2_v2m_..._20261202-020707/1/`), cab2 auf_s2 fold 1 (epoch 34, `models/cab2_lossabl_cab2_auf_s2_v2m_..._20261202-054743/1/`). cab1 full_s2 fold 0 never trained (out of memory at startup; its empty folder was deleted on 2026-12-03).

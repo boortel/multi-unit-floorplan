@@ -197,7 +197,7 @@ def run_worker_gpu(gpu_id=2, order='desc'):
             continue
 
         print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] GPU {gpu_id} claimed Fold {target_fold}.")
-        config_path = os.path.join(_PROJECT_ROOT, f'kfold_patch/eval_cab2_hpo_v2m_fold{target_fold}.py')
+        config_path = os.path.join(_PROJECT_ROOT, f'configs/kfold/eval_cab2_hpo_v2m_fold{target_fold}.py')
         if not os.path.exists(config_path):
             with open(config_path, 'w') as cfp:
                 cfp.write(f"_base_ = ['eval_cab2_hpo_v2m.py']\ntarget_fold = {target_fold}\n")

@@ -15,13 +15,13 @@ mkdir -p logs results
 echo "Starting 10-Fold CV for Optimal EfficientNetV2 (Target: ${TARGET})"
 
 if [[ "${TARGET}" == "cab1" || "${TARGET}" == "all" ]]; then
-    CUDA_VISIBLE_DEVICES="${GPU_CAB1}" python train_config.py kfold_patch/eval_cab1_hpo_v2m.py > logs/kfold_cab1_hpo_v2m.log 2>&1 &
+    CUDA_VISIBLE_DEVICES="${GPU_CAB1}" python train_config.py configs/kfold/eval_cab1_hpo_v2m.py > logs/kfold_cab1_hpo_v2m.log 2>&1 &
     PID_CAB1=$!
     echo "CAB1 V2M HPO started (PID ${PID_CAB1}). Log: logs/kfold_cab1_hpo_v2m.log"
 fi
 
 if [[ "${TARGET}" == "cab2" || "${TARGET}" == "all" ]]; then
-    CUDA_VISIBLE_DEVICES="${GPU_CAB2}" python train_config.py kfold_patch/eval_cab2_hpo_v2m.py > logs/kfold_cab2_hpo_v2m.log 2>&1 &
+    CUDA_VISIBLE_DEVICES="${GPU_CAB2}" python train_config.py configs/kfold/eval_cab2_hpo_v2m.py > logs/kfold_cab2_hpo_v2m.log 2>&1 &
     PID_CAB2=$!
     echo "CAB2 V2M HPO started (PID ${PID_CAB2}). Log: logs/kfold_cab2_hpo_v2m.log"
 fi

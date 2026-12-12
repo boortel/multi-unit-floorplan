@@ -9,7 +9,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 GPU_A="${GPU_A:-0}"; GPU_B="${GPU_B:-2}"; FOLDS="${FOLDS:-0 1 2 3 4}"
 VARIANTS="${VARIANTS:-auf auf_aaf}"; TARGET="${1:-all}"
-GEN=kfold_patch/loss_ablation/generated; LOGS=logs/loss_ablation
+GEN=configs/kfold/loss_ablation/generated; LOGS=logs/loss_ablation
 mkdir -p "$GEN" "$LOGS"
 
 done_already() {  # $1=model $2=variant $3=fold

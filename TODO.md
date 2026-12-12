@@ -1,6 +1,6 @@
 # TODO (written 2026-12-10, before the container rebuild)
 
-Context: `results/HANDOVER_2026-12.md` (state, what ran, file list). Results: `results/COMPARISON_paper_sota.md`,
+Context: `results/archive/HANDOVER_2026-12.md` (state, what ran, file list). Results: `results/COMPARISON_paper_sota.md`,
 `results/OVERVIEW_all_datasets.md`, `results/EXPERIMENT_REGISTRY.md`. `/workspaces` is a persistent mount, so
 `models/`, `data/` and `results/` survive the rebuild; `~/` and `/tmp` (incl. Claude memory and scratchpad) do not.
 
@@ -12,7 +12,7 @@ Context: `results/HANDOVER_2026-12.md` (state, what ran, file list). Results: `r
       `docs/r2v_lifull_images.txt`, `kfold_patch/{eval,summarize}_finetuned_on_cubicasa.py`,
       `scripts/run_finetune_on_cubicasa.sh`, `results/finetune_on_cubicasa/`). Branch `simon_devcontainer`.
 - [ ] `~/torchvenv` (PyTorch venv, only for the official CubiCasa5K checkpoint): recreate if needed with the recipe in
-      `results/fullres_boundary/HANDOVER.md`.
+      `results/archive/HANDOVER_2026-11_fullres_boundary.md`.
 
 ## 2. R2V / LIFULL (new dataset; access granted 2026-12-10)
 
@@ -52,3 +52,11 @@ Context: `results/HANDOVER_2026-12.md` (state, what ran, file list). Results: `r
 - [ ] Forgetting (§7c): if one model for all datasets is wanted, try fine-tuning with mixed CubiCasa batches.
 - [ ] ImageNet-only / from-scratch in-domain baseline (item 10).
 - [ ] Decide: delete `data/tfrecords/cvc_legacy_colorY` (0.3 GB, unreferenced).
+
+## 5. Long-term backlog (from the README)
+
+- [x] Add Config environment - Done from [mmcv](https://github.com/open-mmlab/mmcv/tree/v1.7.1)
+- [ ] Add [InternImage](https://github.com/OpenGVLab/InternImage/tree/master) backbone
+- [ ] Add [FloorPlanCAD](https://floorplancad.github.io/) dataset, [model](https://arxiv.org/pdf/2105.07147v2.pdf)
+- [x] Add [MLSTRUCT-FP](https://github.com/MLSTRUCT/MLSTRUCT-FP)
+- [x] Add [CVC-FP](http://dag.cvc.uab.es/resources/floorplans/)

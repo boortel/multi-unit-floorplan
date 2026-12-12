@@ -20,10 +20,10 @@ GPU2="${3:-1}"
 mkdir -p logs results
 
 CONFIGS=(
-    "kfold_patch/eval_cab1_hpo_b4.py:logs/kfold_cab1_v1_b4.log:CAB1-V1"
-    "kfold_patch/eval_cab1_hpo_v2m.py:logs/kfold_cab1_v2_v2m.log:CAB1-V2"
-    "kfold_patch/eval_cab2_b4_cubicasa.py:logs/kfold_cab2_v1_b4.log:CAB2-V1"
-    "kfold_patch/eval_cab2_hpo_v2m.py:logs/kfold_cab2_v2_v2m.log:CAB2-V2"
+    "configs/kfold/eval_cab1_hpo_b4.py:logs/kfold_cab1_v1_b4.log:CAB1-V1"
+    "configs/kfold/eval_cab1_hpo_v2m.py:logs/kfold_cab1_v2_v2m.log:CAB1-V2"
+    "configs/kfold/eval_cab2_b4_cubicasa.py:logs/kfold_cab2_v1_b4.log:CAB2-V1"
+    "configs/kfold/eval_cab2_hpo_v2m.py:logs/kfold_cab2_v2_v2m.log:CAB2-V2"
 )
 
 if [[ "${MODE}" == "sequential" ]]; then
@@ -36,17 +36,17 @@ if [[ "${MODE}" == "sequential" ]]; then
     done
 elif [[ "${MODE}" == "parallel" ]]; then
     echo "Running Pair 1 (CAB1-V1 on GPU ${GPU1}, CAB2-V1 on GPU ${GPU2})..."
-    CUDA_VISIBLE_DEVICES="${GPU1}" python train_config.py kfold_patch/eval_cab1_hpo_b4.py > logs/kfold_cab1_v1_b4.log 2>&1 &
+    CUDA_VISIBLE_DEVICES="${GPU1}" python train_config.py configs/kfold/eval_cab1_hpo_b4.py > logs/kfold_cab1_v1_b4.log 2>&1 &
     PID1=$!
-    CUDA_VISIBLE_DEVICES="${GPU2}" python train_config.py kfold_patch/eval_cab2_b4_cubicasa.py > logs/kfold_cab2_v1_b4.log 2>&1 &
+    CUDA_VISIBLE_DEVICES="${GPU2}" python train_config.py configs/kfold/eval_cab2_b4_cubicasa.py > logs/kfold_cab2_v1_b4.log 2>&1 &
     PID2=$!
     wait "${PID1}" "${PID2}"
     echo "Pair 1 finished."
 
     echo "Running Pair 2 (CAB1-V2 on GPU ${GPU1}, CAB2-V2 on GPU ${GPU2})..."
-    CUDA_VISIBLE_DEVICES="${GPU1}" python train_config.py kfold_patch/eval_cab1_hpo_v2m.py > logs/kfold_cab1_v2_v2m.log 2>&1 &
+    CUDA_VISIBLE_DEVICES="${GPU1}" python train_config.py configs/kfold/eval_cab1_hpo_v2m.py > logs/kfold_cab1_v2_v2m.log 2>&1 &
     PID3=$!
-    CUDA_VISIBLE_DEVICES="${GPU2}" python train_config.py kfold_patch/eval_cab2_hpo_v2m.py > logs/kfold_cab2_v2_v2m.log 2>&1 &
+    CUDA_VISIBLE_DEVICES="${GPU2}" python train_config.py configs/kfold/eval_cab2_hpo_v2m.py > logs/kfold_cab2_v2_v2m.log 2>&1 &
     PID4=$!
     wait "${PID3}" "${PID4}"
     echo "Pair 2 finished."

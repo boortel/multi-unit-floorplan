@@ -1,4 +1,4 @@
-_base_ = ['../configs/base/default_runtime.py', '../configs/base/default_model.py', '../configs/datasets/cubicasa5k.py']
+_base_ = ['../base/default_runtime.py', '../base/default_model.py', '../datasets/cubicasa5k.py']
 
 model_type = 'cab2'
 exp_name = 'cab2_hpo_trial5_b0'

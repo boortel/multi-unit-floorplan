@@ -58,7 +58,7 @@ import segmentation_models as sm
 sm.set_framework("tf.keras")
 
 from utils import Config, mkdir_or_exist
-from kfold_patch.train_config_kfold import train  # noqa: E402
+from train_config import train  # noqa: E402  (the live training code; the stale kfold_patch copy was removed 2026-12-12)
 
 # ── Base configs (mirrors the eval_cab*.py files) ────────────────────────────
 _COMMON = dict(

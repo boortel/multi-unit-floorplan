@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validation-tuned room-recovery post-processing (kfold_patch/room_postproc.py). Inference only.
 # 1) val predictions of fold models 0-2 of each run on their own val folds, 2) official checkpoint on cubicasa5k_val,
-# (official: PyTorch venv, see results/fullres_boundary/HANDOVER.md; TORCH_PY overrides), 3) grid on val -> test (CPU). Resumable. Env: GPU (default 3), FOLDS (default "0 1 2").
+# (official: PyTorch venv, see results/archive/HANDOVER_2026-11_fullres_boundary.md; TORCH_PY overrides), 3) grid on val -> test (CPU). Resumable. Env: GPU (default 3), FOLDS (default "0 1 2").
 cd "$(dirname "$0")/.."
 export TF_FORCE_GPU_ALLOW_GROWTH=true
 GPU=${GPU:-3}; FOLDS=${FOLDS:-0 1 2}; LOGS=logs/room_postproc; mkdir -p $LOGS

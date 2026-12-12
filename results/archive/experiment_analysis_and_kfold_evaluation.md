@@ -1,5 +1,7 @@
 # Experiment Analysis & 10-Fold Cross-Validation
 
+> **Archived 2026-12-12.** CubiCasa5k analysis from Sep–Oct 2026, not maintained. Current CubiCasa5k numbers: [`COMPARISON_paper_sota.md`](../COMPARISON_paper_sota.md) §1, [`OVERVIEW_all_datasets.md`](../OVERVIEW_all_datasets.md).
+
 **Project:** Multi-Unit Floorplan Segmentation · CubiCasa5k  
 **Models:** CAB1 & CAB2 (EfficientNetV2M HPO / EfficientNetB4 / EfficientNetV2S) vs. CubiCasa5k & Zeng (VGG16)  
 **Date:** September 8, 2026 · **Updated:** October 14, 2026 (Section 0)
@@ -31,7 +33,7 @@
 | | CAB1 V2M | CAB2 V2M |
 |:--|:--|:--|
 | Optuna source | `optuna_cab1.db`, trial 21 (val loss -11.65) | `optuna_cab2_v2m.db`, trial 32 (val loss -16.67) |
-| Config | `kfold_patch/eval_cab1_hpo_v2m.py` | `kfold_patch/eval_cab2_hpo_v2m.py` |
+| Config | `configs/kfold/eval_cab1_hpo_v2m.py` | `configs/kfold/eval_cab2_hpo_v2m.py` |
 | Decoder filters | [16, 32, 64, 128, 256] | [16, 32, 64, 128, 256] |
 | HHDC / CAM | False / 5 | 3 / 1 |
 | AAF | [4, 8] | [2, 4, 8] |
@@ -75,7 +77,7 @@ CAB1 V2M is stronger on walls and no-BG accuracy, with higher recall overall. CA
 
 * **CAB1 fold 4** is a recurring weak fold (V2S collapse in Aug, B4 t52 lag in Oct). Its data split may be worth inspecting.
 * **Reference baselines:** CubiCasa5k / Zeng weights predate the audit fixes too. For a strictly fair comparison they would need retraining under the current pipeline.
-* **Evaluator ambiguity:** `--backbone EfficientNetB4` now resolves to the October runs. See [TEST_EVALUATION_GUIDE.md](TEST_EVALUATION_GUIDE.md) ("Checkpoint selection").
+* **Evaluator ambiguity:** `--backbone EfficientNetB4` now resolves to the October runs. See [TEST_EVALUATION_GUIDE.md](../../docs/TEST_EVALUATION_GUIDE.md) ("Checkpoint selection").
 
 ---
 

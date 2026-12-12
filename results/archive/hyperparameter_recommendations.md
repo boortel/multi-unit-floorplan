@@ -1,5 +1,7 @@
 # Hyperparameter Recommendations
 
+> **Archived 2026-12-12.** HPO / architecture recommendations from Sep–Oct 2026, not maintained. The chosen configurations are recorded in [`EXPERIMENT_REGISTRY.md`](../EXPERIMENT_REGISTRY.md) §2–§3.
+
 **Project:** Multi-Unit Floorplan Segmentation · CubiCasa5k  
 **Models:** CAB1 & CAB2 · EfficientNetB4 / EfficientNetV2S / EfficientNetV2M  
 **Date:** September 24, 2026 · **Updated:** October 14, 2026
@@ -10,11 +12,11 @@
 
 ### Best 10-Fold Result: HPO Champions on EfficientNetV2M (Oct 14, 2026)
 
-The two V2M HPO configs below have been promoted to full 10-fold CV and now hold the best measured results (CAB1 V2M: 96.37% test acc / 80.16% no-BG; CAB2 V2M: 96.14% / 61.99% macro IoU). See [EXPERIMENT_REGISTRY.md](EXPERIMENT_REGISTRY.md) for numbers and caveats: they were trained after the audit fixes, while the B4 baseline below was trained before them.
+The two V2M HPO configs below have been promoted to full 10-fold CV and now hold the best measured results (CAB1 V2M: 96.37% test acc / 80.16% no-BG; CAB2 V2M: 96.14% / 61.99% macro IoU). See [EXPERIMENT_REGISTRY.md](../EXPERIMENT_REGISTRY.md) for numbers and caveats: they were trained after the audit fixes, while the B4 baseline below was trained before them.
 
 | Parameter | CAB1 (Trial 21) | CAB2 (Trial 32) |
 |:----------|:-----------------|:-----------------|
-| **Config** | `kfold_patch/eval_cab1_hpo_v2m.py` | `kfold_patch/eval_cab2_hpo_v2m.py` |
+| **Config** | `configs/kfold/eval_cab1_hpo_v2m.py` | `configs/kfold/eval_cab2_hpo_v2m.py` |
 | **Backbone** | EfficientNetV2M | EfficientNetV2M |
 | **HHDC** | False | 3 |
 | **CAM** | 5 | 1 |
@@ -41,7 +43,7 @@ The two V2M HPO configs below have been promoted to full 10-fold CV and now hold
 
 ### CAB1 B4 HPO Champion (Trial 52) — 10-Fold Evaluated Oct 14
 
-Best single-fold CAB1 trial overall (val loss **-11.9251**). 10-fold Oct 1–4 (`kfold_patch/eval_cab1_hpo_b4.py`). **Test: 95.86% ±1.18 acc, 74.96% no-BG, 58.98% macro IoU.** That is second only to the V2M configs. Fold 4 lags (92.30%) and the other 9 folds score ~96.25%. A lower single-fold val loss (-11.93 vs -11.65 for V2M t21) did **not** translate into better 10-fold test metrics than V2M.
+Best single-fold CAB1 trial overall (val loss **-11.9251**). 10-fold Oct 1–4 (`configs/kfold/eval_cab1_hpo_b4.py`). **Test: 95.86% ±1.18 acc, 74.96% no-BG, 58.98% macro IoU.** That is second only to the V2M configs. Fold 4 lags (92.30%) and the other 9 folds score ~96.25%. A lower single-fold val loss (-11.93 vs -11.65 for V2M t21) did **not** translate into better 10-fold test metrics than V2M.
 
 | Parameter | CAB1 (Trial 52) |
 |:----------|:-----------------|
@@ -81,7 +83,7 @@ Best single-fold CAB1 trial overall (val loss **-11.9251**). 10-fold Oct 1–4 (
 
 ## 2. EfficientNetV1 vs V2 — 10-Fold Test Comparison
 
-*B4 vs V2S with the fixed ablation configs (Sept 8). For the V2M HPO results see [EXPERIMENT_REGISTRY.md](EXPERIMENT_REGISTRY.md).*
+*B4 vs V2S with the fixed ablation configs (Sept 8). For the V2M HPO results see [EXPERIMENT_REGISTRY.md](../EXPERIMENT_REGISTRY.md).*
 
 | Metric | CAB1: B4 | CAB1: V2S | Δ | CAB2: B4 | CAB2: V2S | Δ |
 |:-------|:--------:|:---------:|:-:|:--------:|:---------:|:-:|
@@ -153,7 +155,7 @@ Best single-fold CAB1 trial overall (val loss **-11.9251**). 10-fold Oct 1–4 (
 
 ## 4. Production Config Files
 
-### CAB1 B4 — `kfold_patch/eval_cab1_b4_cubicasa.py`
+### CAB1 B4 — `configs/kfold/eval_cab1_b4_cubicasa.py`
 
 ```python
 model_type = 'cab1'
@@ -170,7 +172,7 @@ warmup_epochs = 5
 kFold = 10
 ```
 
-### CAB2 B4 — `kfold_patch/eval_cab2_b4_cubicasa.py`
+### CAB2 B4 — `configs/kfold/eval_cab2_b4_cubicasa.py`
 
 ```python
 model_type = 'cab2'

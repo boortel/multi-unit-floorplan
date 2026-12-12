@@ -1,8 +1,10 @@
 # Related work not covered by Kratochvila et al.: review, comparison and suggested experiments
 
-Compiled 2026-11-19; MLSTRUCT-FP results (§2, §3 item 1) added 2026-11-24, status checked 2026-11-26. Baseline: the 46 references of Kratochvila et al., *Recognizing and Reconstructing a Multi-Unit Floor Plan* (arXiv:2408.01526 v2). Papers already compared in [`COMPARISON_paper_sota.md`](COMPARISON_paper_sota.md) (OGA, DLAK-GAN, WAFFLE, Raster2Seq, FGSSNet, Graumann et al., Paek et al.) are only cross-referenced here.
+**Status:** living document, current results · **Last updated:** 2026-12-12 · Change log: [Document history](#document-history) at the end.
 
-"Ours" means the k-fold CubiCasa5k models from this repo (10 folds, pooled confusion matrices, official 400-plan test set) unless stated otherwise. Our zero-shot and fine-tuned numbers (backbone frozen and unfrozen) are the current best results in [`OVERVIEW_all_datasets.md`](OVERVIEW_all_datasets.md) (state of 2026-11-13). All numbers are in %. A number marked † was read from a model summary of the page, not from the verbatim table, and should be checked before it is cited.
+Baseline: the 46 references of Kratochvila et al., *Recognizing and Reconstructing a Multi-Unit Floor Plan* (arXiv:2408.01526 v2). Papers already compared in [`COMPARISON_paper_sota.md`](COMPARISON_paper_sota.md) (OGA, DLAK-GAN, WAFFLE, Raster2Seq, FGSSNet, Graumann et al., Paek et al.) are only cross-referenced here.
+
+"Ours" means the k-fold CubiCasa5k models from this repo (10 folds, pooled confusion matrices, official 400-plan test set) unless stated otherwise. Our zero-shot and fine-tuned numbers (backbone frozen and unfrozen) are the current best results in [`OVERVIEW_all_datasets.md`](OVERVIEW_all_datasets.md) (fine-tuned = backbone unfrozen with the fp16 fix, state of 2026-12-12). All numbers are in %. A number marked † was read from a model summary of the page, not from the verbatim table, and should be checked before it is cited.
 
 ---
 
@@ -115,17 +117,17 @@ Our column uses the current best results from [`OVERVIEW_all_datasets.md`](OVERV
 
 | Setting | Best published (incl. Kratochvila et al. where relevant) | Ours, current best | Verdict |
 |---|---|---|---|
-| R3D walls / openings recall, in-domain | Knechtel 97–98 / 87–88; DeepFP 98 / 83 | 97.2 / 86.8 (CAB2 V2M) and 97.4 / 85.6 (CAB1 B4), fine-tuned, unfrozen | **On par** with Knechtel, above DeepFP on openings |
-| R3D walls IoU / mean IoU (walls + openings), in-domain | Kratochvila et al. 90 / 82 | 93.7 (CAB1 B4) / 83.2 (CAB2 V2M), fine-tuned, unfrozen | **Ahead** of Kratochvila et al.; Knechtel reports no class IoU |
+| R3D walls / openings recall, in-domain | Knechtel 97–98 / 87–88; DeepFP 98 / 83 | 97.5 / 89.0 (CAB2 V2M), 97.7 / 88.7 (CAB1 V2M), fine-tuned, unfrozen, fixed | **On par** on walls, **slightly ahead** on openings (+1); above DeepFP |
+| R3D walls IoU / mean IoU (walls + openings), in-domain | Kratochvila et al. 90 / 82 | 94.4 (CAB1 B4) / 85.6 (CAB2 V2M), fine-tuned, unfrozen, fixed | **Ahead** of Kratochvila et al. (+4.4 / +3.6); Knechtel reports no class IoU |
 | CubiCasa5k wall IoU | MuraNet 78.4, FGSSNet 78.3, MiT-UNet 77.2 (walls-only models) | 72.8 (CAB1 V2M) | **5–6 points behind** walls-only models |
 | CubiCasa5k Boundary / door / window IoU, SALI-FP class mapping | Official CubiCasa5K checkpoint 71.7 / 61.8 / 72.0 | 72.4 (CAB1 V2M) / 59.2 / 69.9 (CAB2 V2M) | **Walls +0.7; doors −2.6; windows −2.1** (resolution still differs) |
 | CubiCasa5k walls / doors / windows IoU, official checkpoint through **our** evaluation | 69.4 / 56.9 / 65.9 (TTA 70.4 / 58.4 / 66.7) | 72.8 (CAB1 V2M) / 59.2 / 69.9 (CAB2 V2M) | **Ahead on all three** (railings −1.8); room recovery behind (F1 57.3 vs 65.4) |
 | CubiCasa5k, Paek et al. | 0.96 4-class mIoU | 0.736 | Not credible / not comparable (comparison doc §5) |
-| MLSTRUCT-FP walls | Paek ≈ 85–86 IoU (implied), recall 85, mIoU 92; v1 CAB: IoU 81–83 †, recall 92 † | 76.6 IoU / 95.8 recall / 87.9 mIoU (CAB1 V2M, fine-tuned, s40, 5-fold CV; [`mlstruct/SUMMARY.md`](mlstruct/SUMMARY.md)) | **Recall ahead, IoU/mIoU 4–6 points behind** (precision 79%) |
+| MLSTRUCT-FP walls | Paek ≈ 85–86 IoU (implied), recall 85, mIoU 92; v1 CAB: IoU 81–83 †, recall 92 † | 83.1 IoU / 97.6 recall / 91.3 mIoU (CAB2 V2M, fine-tuned, fixed, s40, 5-fold CV; [`mlstruct/SUMMARY.md`](mlstruct/SUMMARY.md)); with a validation-tuned cutoff (p_wall > 0.89, [`threshold_tuning/SUMMARY.md`](threshold_tuning/SUMMARY.md)) 86.6 / 94.2 / 93.1 | **Level with v1, recall ahead, mIoU 0.7 behind Paek** (argmax; was 76.6 IoU before the fp16 fix). With the tuned cutoff, IoU above v1 and mIoU above Paek (not used in the tables) |
 | CVC-FP zero-shot walls IoU | Graumann 2025: 29.6 | 66.5 (CAB2 V2M) | **Far ahead** |
-| CVC-FP in-domain walls IoU | Kratochvila et al. 91 (CAB2); Dodge / U-Net 94–95 ³ | 82.6 (CAB1 V2M, fine-tuned, unfrozen); openings IoU 77.0, mean IoU 79.8 | **About 8 points behind** Kratochvila et al.; no new published CVC results to add |
+| CVC-FP in-domain walls IoU | Kratochvila et al. 91 (CAB2); Dodge / U-Net 94–95 ³ | 84.5 (CAB2 V2M, fine-tuned, unfrozen, fixed); openings IoU 80.8, mean IoU 82.7 | **About 6.5 points behind** Kratochvila et al. (was 8 before the fp16 fix); no new published CVC results to add |
 | WAFFLE zero-shot walls IoU | ControlNet wall model 63.2; CubiCasa5K official 48.8 | 58.1 (CAB2 B4), 57.6 (CAB1 V2M) | Behind the diffusion model, ahead of CubiCasa5K |
-| WAFFLE in-domain walls / openings IoU | No published fine-tuned result | 77.4 / 40.6 (CAB2 B4), 75.6 / 41.7 (CAB2 V2M), fine-tuned, unfrozen | No comparison available |
+| WAFFLE in-domain walls / openings IoU | No published fine-tuned result | 77.9 (CAB1 B4) / 45.7 (CAB1 V2M), fine-tuned, unfrozen, fixed. Openings gap-aware: 58.0 IoU, site F1 70.4 (CAB1 V2M; [`waffle_openings/GAP_AWARE.md`](waffle_openings/GAP_AWARE.md)) | No comparison available. Openings IoU is limited mainly by inconsistent opening labels in the benchmark ([`waffle_openings/FINDINGS.md`](waffle_openings/FINDINGS.md)) |
 
 ³ Secondary sources; probably the wall/background mean IoU, so not a walls-class IoU.
 
@@ -143,6 +145,7 @@ None of the newly reviewed papers report CVC-FP or WAFFLE results. The CVC-FP an
      - Report wall IoU / recall / F1, plus bg+wall mIoU and overall accuracy, to match Paek's table.
      - Run zero-shot from the CubiCasa5k folds, then fine-tune with the same protocol as R3D/CVC-FP (unfrozen).
    - *Effort:* data download, `datasets/mlstructfp_extract.py` (needs `MLStructFP` + `fp.json`), and a tiling wrapper in the evaluation.
+   - *Update 2026-12-10/12:* retrained with the fp16 loss-scaling fix: wall IoU 81.9–83.1, recall 97.3–97.6, mIoU 90.7–91.3 (level with v1). A validation-tuned cutoff (re-tuned on the fixed models) adds +3.1 to +3.5 wall IoU (to 85.0–86.6) in 5/5 splits; reported tables keep argmax.
 2. **Run the official CubiCasa5K checkpoint through our evaluation (cheap, high value).** SALI-FP shows it scores 61.8 / 72.0 on doors / windows under another protocol, above our models. Running the public PyTorch checkpoint on our 400-plan test with our class mapping would settle whether our "beats CubiCasa5K on openings" claim holds. Also report it with our 3-class mapping on R3D, CVC-FP and WAFFLE (zero-shot). Those three datasets are fully evaluated for our models and for our retrained CubiCasa5K VGG16 baseline (10 fold models, `COMPARISON_paper_sota.md` §2–§4); what is missing is only the *official* checkpoint, for which we have just the WAFFLE paper's numbers. *Status 2026-11-27: done* (`kfold_patch/eval_official_cubicasa5k.py` → `results/official_cubicasa5k/`, `COMPARISON_paper_sota.md` §1c). On our protocol: walls 69.4, railings 29.8, doors 56.9, windows 65.9. CAB1 V2M is ahead on walls and CAB2 V2M on doors and windows; the official model is ahead on railings. Zero-shot walls / openings: R3D 69.2 / 48.4, CVC-FP 57.5 / 17.9, WAFFLE 50.4 / 25.1; ours transfer better except WAFFLE openings.
 3. **Close the wall gap on CubiCasa5k (diagnostic).** Walls-only models reach 77–78 IoU and ours 69–73. Three checks would locate the cause:
    - **Input resolution:** MuraNet uses 1536², and FGSSNet uses crops. Evaluate our models at a higher resolution or tiled.
@@ -153,7 +156,7 @@ None of the newly reviewed papers report CVC-FP or WAFFLE results. The CVC-FP an
 
    *Status 2026-11-26:*
    - **Class competition: ruled out.** Merging railings into walls (from the stored confusion matrices) changes pooled wall IoU by −0.7 to +0.5 for our models (CAB1 V2M 72.8 → 72.4) and lowers it by about 1.9 for the VGG16 baselines.
-   - **Resolution: likely cause.** The CubiCasa TFRecords downscale every plan to ≤ 812 px with nearest-neighbour interpolation of the *image* (`kfold_patch/floorplans_kfold.py:221-225`); 99% of the test plans are downscaled (median ×0.52, 10th percentile ×0.31), and all metrics are scored against the downscaled mask. The TFRecords also predate the D-2 fix, so each side was clamped independently and the aspect ratio was not kept (`docs/CODEBASE_AUDIT.md` D-2).
+   - **Resolution: likely cause.** The CubiCasa TFRecords downscale every plan to ≤ 812 px with nearest-neighbour interpolation of the *image* (`datasets/floorplans.py:221-225`); 99% of the test plans are downscaled (median ×0.52, 10th percentile ×0.31), and all metrics are scored against the downscaled mask. The TFRecords also predate the D-2 fix, so each side was clamped independently and the aspect ratio was not kept (`docs/CODEBASE_AUDIT.md` D-2).
      *Done 2026-11-27* ([`fullres_boundary/SUMMARY.md`](fullres_boundary/SUMMARY.md) §2), inference only:
      - Scoring at full resolution costs 3–6 walls IoU for every model, the official checkpoint included.
      - An anti-aliased downscale gains 1–2 points.
@@ -195,3 +198,10 @@ Experiments 1–3 can share one engineering step (tiled inference; it now exists
 - Pizarro, Hitschfeld, Sipiran, MLSTRUCT-FP, Autom. Constr. 156 (2023) — https://github.com/MLSTRUCT/MLSTRUCT-FP
 - Hu et al., Raster-to-Graph, CGF 2024 — https://diglib.eg.org/handle/10.1111/cgf15007
 - Compliance-check survey (notes that no study segments individual apartments in multi-unit plans), arXiv:2607.00015 — https://arxiv.org/abs/2607.00015
+
+## Document history
+
+- Compiled 2026-11-19.
+- MLSTRUCT-FP results (§2, §3 item 1) added 2026-11-24, status checked 2026-11-26.
+- §2 updated 2026-12-12 to the fp16-fix ("unfrozen, fixed") results, the MLSTRUCT-FP threshold re-tuning and the WAFFLE openings diagnosis.
+- 2026-12-12: header and history reorganised.

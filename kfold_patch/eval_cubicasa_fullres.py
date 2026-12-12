@@ -55,7 +55,7 @@ OUT = 'results/fullres_boundary/cubicasa'
 
 
 def compress(mask):
-    """floorplans_kfold.write_record label compression (cubicasa5k)."""
+    """datasets/floorplans.write_record label compression (cubicasa5k)."""
     m = mask.copy()
     m[mask == 3], m[mask == 4], m[mask == 6], m[mask == 7] = 2, 3, 4, 5
     return m
@@ -73,7 +73,7 @@ def downscale(image, mask, interp, mode='squash'):
 
 
 def shape_adjust(image, mask, n_up=6):
-    """floorplans_kfold.shape_adjustment_transform (bilinear image, nearest mask) to a multiple of 2**n_up."""
+    """datasets/floorplans.shape_adjustment_transform (bilinear image, nearest mask) to a multiple of 2**n_up."""
     h, w = mask.shape
     hh, ww = h - h % 2 ** n_up, w - w % 2 ** n_up
     img = tf.cast(image, tf.float32)

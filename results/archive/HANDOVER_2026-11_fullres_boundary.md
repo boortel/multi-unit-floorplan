@@ -1,5 +1,7 @@
 # Handover: official checkpoint, resolution, boundary and reconstruction experiments
 
+> **Archived 2026-12-12** (was `results/fullres_boundary/HANDOVER.md`). Historical handover, not maintained; everything in it has been committed. Results: [`fullres_boundary/SUMMARY.md`](../fullres_boundary/SUMMARY.md), COMPARISON §1c; the `~/torchvenv` recipe below is still the one to use.
+
 Status as of 2026-11-27, 23:45: **all experiments done, docs updated.** Nothing below is committed (`git status` shows the new scripts and result folders as untracked).
 
 ## 0. Why the work stopped
@@ -10,7 +12,7 @@ On 2026-11-26 at about 13:00 the container lost GPU access: `nvidia-smi` fails w
 
 **Update 2026-11-27 21:35:** the GPUs are back. The queue was relaunched on GPUs 2 and 3 (2 lanes each), with its output appended to `run.log`. The original launch command sent it to `/dev/null`, but the script logs only to stdout; fixed in §2. Progress: `grep -v ^skip logs/fullres_boundary/run.log | tail`.
 
-**The Zeng VGG16 hang was not the GPU failure** (stack dump and probe scripts: `logs/fullres_boundary/zeng_hang/`). After the restart, the Zeng VGG16 jobs hung again, while the other models ran normally. A `faulthandler` stack shows that a Zeng job blocks in the tiled-inference forward pass (`tiled_inference.py:74`) with 8 tiles of 768² on the GPU. The same call takes 7 s on the CPU, and batch 1 or 2 works on the GPU (about 6 s per plan). Fix: `TILE_BATCH[('zeng', 'VGG16')] = 1` in `kfold_patch/tiled_inference.py`, as already done for CAB2 B4. The 2026-11-26 hang was probably this same bug; the Zeng jobs started at the same time the GPU failed.
+**The Zeng VGG16 hang was not the GPU failure** (stack dump: `logs/fullres_boundary/zeng_hang/zeng_gpu.log`, untracked; probe scripts: `results/archive/zeng_hang_probes/`). After the restart, the Zeng VGG16 jobs hung again, while the other models ran normally. A `faulthandler` stack shows that a Zeng job blocks in the tiled-inference forward pass (`tiled_inference.py:74`) with 8 tiles of 768² on the GPU. The same call takes 7 s on the CPU, and batch 1 or 2 works on the GPU (about 6 s per plan). Fix: `TILE_BATCH[('zeng', 'VGG16')] = 1` in `kfold_patch/tiled_inference.py`, as already done for CAB2 B4. The 2026-11-26 hang was probably this same bug; the Zeng jobs started at the same time the GPU failed.
 
 Current run: the queue runs with `SKIP=zeng` (a new env option of `run_fullres_boundary.sh`: a bash regex on job names). A chained script (session scratchpad, not kept: `chain_zeng.sh`) then relaunches the queue without SKIP, so only the Zeng jobs are left. It then runs both Zeng reconstructions and finally writes `ALL DONE` to `run.log`. If the container restarts before that, run the queue without SKIP and then the two reconstruction commands below.
 

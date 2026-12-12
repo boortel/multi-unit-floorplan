@@ -71,3 +71,12 @@ logs/**/queue.next
 # CSV export of the results (regenerate with kfold_patch/export_results_csv.py)
 results/csv_export/
 results/results_csv_*.zip
+# Run bookkeeping of the k-fold / queue runners (regenerated on every run)
+logs/**/*.lock
+logs/**/*_progress.json
+logs/**/*.next
+# Editor metadata
+*.metadata.json
+# Tracked text data that the global *.txt rule would hide
+!docs/*.txt
+!requirements.txt

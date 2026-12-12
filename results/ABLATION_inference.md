@@ -1,6 +1,8 @@
 # Ablation study: CAB1 and CAB2 V2M champions on CubiCasa5k
 
-Written 2026-11-26. Plan, method and run log: [`docs/ABLATION_PLAN.md`](../docs/ABLATION_PLAN.md). Generated tables: [`ablation_inference/SUMMARY_main.md`](ablation_inference/SUMMARY_main.md) (10 folds), [`ablation_inference/SUMMARY_screen.md`](ablation_inference/SUMMARY_screen.md) (fold 0, 100 images, includes single edges and AC probes) and [`loss_ablation/SUMMARY.md`](loss_ablation/SUMMARY.md) (retraining).
+**Status:** final (CubiCasa5k ablations complete; the seed-2 loss ablation was dropped 2026-12-10) · **Written:** 2026-11-26.
+
+Plan, method and run log: [`docs/ABLATION_PLAN.md`](../docs/ABLATION_PLAN.md). Generated tables: [`ablation_inference/SUMMARY_main.md`](ablation_inference/SUMMARY_main.md) (10 folds), [`ablation_inference/SUMMARY_screen.md`](ablation_inference/SUMMARY_screen.md) (fold 0, 100 images, includes single edges and AC probes) and [`loss_ablation/SUMMARY.md`](loss_ablation/SUMMARY.md) (retraining).
 
 ## Summary
 

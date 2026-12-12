@@ -13,9 +13,12 @@ Sources (latest file wins):
     Fine-tuned (one CubiCasa fold model per combination, test CMs pooled over splits):
         results/finetune/{r3d,cvc,waffle}_<model>_<backbone>_split<k>_<ts>.json            (decoder only, backbone frozen)
         results/finetune_unfrozen/{r3d,cvc,waffle}_<model>_<backbone>_split<k>_<ts>.json   (backbone unfrozen)
+        results/{lossscale/r3d,cvc_lr_es,lossscale/waffle}/lr1e-4/*.json                     (backbone unfrozen, fp16
+            loss-scaling fix, selection on val mIoU, LR 1e-4 chosen on validation; the reported "fixed" results)
 
     MLSTRUCT-FP (bg / wall only, so a separate table, not in the 3-class tables):
-        results/mlstruct/zeroshot/s40_<model>_<backbone>_allfolds_<ts>.npz, results/mlstruct/finetune/*.json
+        results/mlstruct/zeroshot/s40_<model>_<backbone>_allfolds_<ts>.npz, results/mlstruct/finetune/*.json (pre-fix),
+        results/lossscale/mlstruct/lr1e-4/*.json (fixed)
 
 Usage:
     python kfold_patch/summarize_all_datasets.py > results/ALL_DATASETS_tables.md
@@ -41,14 +44,17 @@ CUBI_SOURCES = {
 }
 TO3 = np.array([0, 1, 0, 2, 2, 0])  # CubiCasa 6 classes -> bg / walls / openings
 # (key, dataset, setting); key suffix: _zs zero-shot, _ft fine-tuned frozen backbone, _ftu fine-tuned unfrozen backbone
+# (pre-fix), _fx fine-tuned unfrozen with the fp16 loss-scaling fix (current reported results)
 COLS = [('cubi', 'CubiCasa5k test', 'in-domain'), ('r3d_zs', 'R3D test', 'zero-shot'), ('cvc_zs', 'CVC-FP', 'zero-shot'),
         ('waffle_zs', 'WAFFLE', 'zero-shot'), ('r3d_ft', 'R3D', 'fine-tuned frozen'),
         ('cvc_ft', 'CVC-FP', 'fine-tuned frozen'), ('waffle_ft', 'WAFFLE', 'fine-tuned frozen'),
         ('r3d_ftu', 'R3D', 'fine-tuned unfrozen'), ('cvc_ftu', 'CVC-FP', 'fine-tuned unfrozen'),
-        ('waffle_ftu', 'WAFFLE', 'fine-tuned unfrozen')]
-FT_DIRS = (('results/finetune', '_ft'), ('results/finetune_unfrozen', '_ftu'))
+        ('waffle_ftu', 'WAFFLE', 'fine-tuned unfrozen'), ('r3d_fx', 'R3D', 'fine-tuned unfrozen, fixed'),
+        ('cvc_fx', 'CVC-FP', 'fine-tuned unfrozen, fixed'), ('waffle_fx', 'WAFFLE', 'fine-tuned unfrozen, fixed')]
+FT_DIRS = ((('results/finetune',), '_ft'), (('results/finetune_unfrozen',), '_ftu'),
+           (('results/lossscale/r3d/lr1e-4', 'results/cvc_lr_es/lr1e-4', 'results/lossscale/waffle/lr1e-4'), '_fx'))
 MEANS = (('_zs', 'Mean of 3 zero-shot'), ('_ft', 'Mean of 3 fine-tuned frozen'),
-         ('_ftu', 'Mean of 3 fine-tuned unfrozen'))
+         ('_ftu', 'Mean of 3 fine-tuned unfrozen'), ('_fx', 'Mean of 3 fine-tuned unfrozen, fixed'))
 
 
 def merge6(cm):
@@ -88,9 +94,9 @@ def collect():
             if f:
                 cms = list(np.load(f))
                 data[(m, b)][col] = (sum(cms), cms)
-    for d, suffix in FT_DIRS:
+    for dirs, suffix in FT_DIRS:
         ft = defaultdict(dict)
-        for p in sorted(glob.glob(f'{d}/*.json')):  # sorted by timestamp, so the latest run of a split wins
+        for p in sorted(sum((glob.glob(f'{d}/*.json') for d in dirs), [])):  # sorted by timestamp: latest run wins
             r = json.load(open(p))
             ft[(r['model'], r['backbone'], r['dataset'])][r['split']] = np.array(r['cm_finetuned'])
         for (m, b, ds), splits in ft.items():
@@ -152,12 +158,14 @@ def mlstruct():
         zs = latest(f'results/mlstruct/zeroshot/s40_{m}_{b}_allfolds_2*.npz')
         if zs:
             rows.append(('zero-shot, s40 (10 fold models)', (m, b), np.load(zs)['cms'].sum((0, 1)), None))
-    for scale in ('s40', 'native'):
+    for label, d, scale in (('fine-tuned unfrozen, fixed', 'results/lossscale/mlstruct/lr1e-4', 's40'),
+                            ('fine-tuned unfrozen, pre-fix', 'results/mlstruct/finetune', 's40'),
+                            ('fine-tuned unfrozen, pre-fix', 'results/mlstruct/finetune', 'native')):
         for m, b in MODELS[:4]:
-            rs = [json.load(open(f)) for f in sorted(glob.glob(f'results/mlstruct/finetune/mlstruct-{scale}_{m}_{b}_split*.json'))]
+            rs = [json.load(open(f)) for f in sorted(glob.glob(f'{d}/mlstruct-{scale}_{m}_{b}_split*.json'))]
             cms = [np.array(r['cm_finetuned']) for r in rs]
             if cms:
-                rows.append((f'fine-tuned unfrozen, {scale} ({len(cms)}-fold CV)', (m, b), np.sum(cms, 0),
+                rows.append((f'{label}, {scale} ({len(cms)}-fold CV)', (m, b), np.sum(cms, 0),
                              np.std([wall(c)[2] for c in cms])))
     if not rows:
         return
@@ -180,7 +188,9 @@ def main():
           '(doors + windows); railings, stairs and WAFFLE interior count as bg. Pixels pooled over fold models '
           '(CubiCasa, zero-shot: 10 folds) or test splits (fine-tuned: R3D 1 split, CVC-FP and WAFFLE 5-fold CV). '
           '"Fine-tuned frozen" trains only the decoder; "fine-tuned unfrozen" also trains the encoder '
-          '(BatchNorm stays frozen). "±" = std across folds/splits.')
+          '(BatchNorm stays frozen). "Fixed" = backbone unfrozen with the fp16 loss-scaling fix, selection on val mIoU, '
+          'LR 1e-4 chosen on validation: these are the reported fine-tuned results (`COMPARISON_paper_sota.md`); '
+          'the frozen and unfrozen pre-fix columns are kept for reference. "±" = std across folds/splits.')
     compact(data, 'mean_iou', 'Mean IoU (walls + openings)', with_std=True)
     compact(data, 'walls_iou', 'Walls IoU')
     compact(data, 'open_iou', 'Openings IoU')

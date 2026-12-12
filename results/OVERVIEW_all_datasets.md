@@ -1,6 +1,8 @@
 # CAB1 / CAB2 across all datasets: overview and SOTA comparison
 
-Compiled 2026-11-11; fine-tuning with the backbone unfrozen added 2026-11-13; MLSTRUCT-FP (bg / wall, separate table in §2) added 2026-11-24; the official CubiCasa5K checkpoint added 2026-11-27; CVC-FP training fix (loss scaling, LR 1e-4 chosen on val) added 2026-12-02; the same fix for R3D and WAFFLE, and interim MLSTRUCT-FP results, added 2026-12-03 (`lossscale/SUMMARY.md`); final MLSTRUCT-FP with the fix and the CubiCasa forgetting check added 2026-12-10. One comparable view of everything in `official/`, `cross_dataset/`, `finetune/` (decoder only, backbone frozen) and `finetune_unfrozen/` (encoder trained too). Details and per-dataset discussion are in [`COMPARISON_paper_sota.md`](COMPARISON_paper_sota.md); the full generated tables (all models, Rec / F1 / IoU) are in [`ALL_DATASETS_tables.md`](ALL_DATASETS_tables.md), from `kfold_patch/summarize_all_datasets.py`.
+**Status:** living document, current results · **Last updated:** 2026-12-12 · Change log: [Document history](#document-history) at the end.
+
+One comparable view of everything in `official/`, `cross_dataset/`, `finetune/` (decoder only, backbone frozen), `finetune_unfrozen/` (encoder trained too, pre-fix) and the fixed runs (`lossscale/`, `cvc_lr_es/`; fp16 loss-scaling fix, the reported fine-tuned results). Details and per-dataset discussion are in [`COMPARISON_paper_sota.md`](COMPARISON_paper_sota.md); the full generated tables (all models, Rec / F1 / IoU) are in [`ALL_DATASETS_tables.md`](ALL_DATASETS_tables.md), from `kfold_patch/summarize_all_datasets.py`.
 
 ## Summary
 
@@ -21,7 +23,7 @@ Compiled 2026-11-11; fine-tuning with the backbone unfrozen added 2026-11-13; ML
   - **Training fix (final 2026-12-10, 5-fold CV):** the over-segmentation was mostly the fp16 training bug. All four models reach wall IoU 81.9–83.1 (+5.5 to +17.2), precision 83.8–84.9, recall 97.3–97.6 and mIoU 90.7–91.3, i.e. level with v1 (83) and 0.7 below Paek (92). CAB2 (83.1) now edges CAB1 (81.9–82.1).
 - **CubiCasa forgetting (2026-12-10, COMPARISON §7c):** fine-tuned models lose much of their CubiCasa5k accuracy: walls IoU −11 to −18 (frozen backbone) and −15 to −27 (unfrozen, fixed) on average, 6-class foreground mIoU −22 to −37; stairs and railings, not supervised in fine-tuning, drop to near 0. Each fine-tuned model is dataset-specific. Details: `finetune_on_cubicasa/SUMMARY.md`.
 - **Unfreezing the backbone** (Nov 13) helps every model on R3D and CVC-FP: mean IoU +1.0 to +3.1 on R3D and +1.9 to +6.0 on CVC-FP, mostly through openings IoU (CVC-FP: +3.4 to +9.6). Walls IoU changes less (R3D +0.3 to +1.4, CVC-FP +0.4 to +2.7).
-- **Main gap:** openings on WAFFLE. Zero-shot openings IoU drops from 68 on CubiCasa to 24–27 on CVC-FP and WAFFLE. Fine-tuning brings CVC-FP openings to 72–77, but WAFFLE openings stay at 37–42 even with the backbone unfrozen (with the training fix 40–41, CAB1 V2M 45.7), and WAFFLE runs still stop early (best epochs 3–70; with the fix 9–53). So the frozen backbone was not WAFFLE's main limit; the small training set (about 65 plans per fold) and the very diverse drawing styles are more likely.
+- **Main gap:** openings on WAFFLE. Zero-shot openings IoU drops from 68 on CubiCasa to 24–27 on CVC-FP and WAFFLE. Fine-tuning brings CVC-FP openings to 72–77, but WAFFLE openings stay at 37–42 even with the backbone unfrozen (with the training fix 40–41, CAB1 V2M 45.7), and WAFFLE runs still stop early (best epochs 3–70; with the fix 9–53). So the frozen backbone was not WAFFLE's main limit. *Diagnosed 2026-12-11:* the main limit is inconsistent opening labels in the benchmark (`waffle_openings/FINDINGS.md`); a gap-aware score that forgives an opening's extent gives 53.1–58.0 IoU and opening-site F1 67–70 (`waffle_openings/GAP_AWARE.md`).
 
 ## 1. Our models on all datasets (3-class, directly comparable)
 
@@ -144,6 +146,8 @@ Only like-for-like metrics are compared; the setting column says whether a metho
 | Ours CAB2 B4, fine-tuned, unfrozen (before the fix) | CubiCasa → WAFFLE (5-fold CV) | 89.4 / 77.4 | openings 40.6 | (merged) |
 | Ours CAB2 V2M, fine-tuned, frozen | CubiCasa → WAFFLE (5-fold CV) | 90.4 / 75.7 | openings 37.2 | (merged) |
 
+**Openings (2026-12-11/12):** the 40–46 openings IoU is limited mainly by inconsistent opening labels in the benchmark ([`waffle_openings/FINDINGS.md`](waffle_openings/FINDINGS.md)). A gap-aware score that forgives an opening's extent within the same wall breach gives 53.1–58.0 IoU (T = 8 px) and opening-site F1 67–70 ([`waffle_openings/GAP_AWARE.md`](waffle_openings/GAP_AWARE.md)); a diagnostic, not used in the table.
+
 The WAFFLE paper does not state its evaluation resolution or pooling. Raster2Seq (arXiv:2602.09016) reports WAFFLE *interior* segmentation (IoU 73.9), which is a different task. There is no published fine-tuned WAFFLE result.
 
 ### MLSTRUCT-FP (multi-unit, 934 plan images, bg / wall)
@@ -172,6 +176,7 @@ Comments:
 - "fixed" = rerun with the training fix (fp16 loss scaling, val-mIoU selection, LR 1e-4 chosen on split-0 val; final 2026-12-10). It adds +5.5 (CAB1 V2M) to +17.2 (CAB2 B4) wall IoU over the pre-fix rows on the same 5 splits. Native resolution was not rerun.
 - Paek's overall accuracy (94) is inconsistent with their bg accuracy (99), and v1's split and tiling are undocumented, so the gaps are indicative only.
 - No other published MLSTRUCT-FP segmentation results were found (search 2026-11-26).
+- **Decision threshold (2026-12-11):** a cutoff tuned on validation (p_wall > 0.88–0.90) on the fixed models adds +3.1 to +3.5 wall IoU (to 85.0–86.6) and +1.6 to +1.8 mIoU (to 92.3–93.1) in 5/5 splits, trading recall (−3.4) for precision (+6.0 to +6.7) ([`threshold_tuning/SUMMARY.md`](threshold_tuning/SUMMARY.md)). The table keeps argmax.
 
 ## 3. Caveats
 
@@ -179,3 +184,14 @@ Comments:
 - **Openings:** the published R3D and CVC-FP tables do not report openings IoU. CVC-FP door labels include the door swing area, which lowers every openings score.
 - **MLSTRUCT-FP:** bg / wall only and scored at native plan resolution (6500–9600 px) with tiled inference, so its numbers are not comparable with the 3-class means of the other datasets. There is no official split and no building ID, so floors of one building can fall into different folds, as in both published references.
 - **Test sets:** R3D fine-tuned results come from a single test split, so differences under about 1 point are noise. CVC-FP and WAFFLE have no official test split, so their results come from 5-fold cross-validation (60/20/20), pooled so that each plan is tested once. See "Evaluation protocol and data splits" in [`COMPARISON_paper_sota.md`](COMPARISON_paper_sota.md).
+
+## Document history
+
+- Compiled 2026-11-11.
+- Fine-tuning with the backbone unfrozen added 2026-11-13.
+- MLSTRUCT-FP (bg / wall, separate table in §2) added 2026-11-24.
+- The official CubiCasa5K checkpoint added 2026-11-27.
+- CVC-FP training fix (loss scaling, LR 1e-4 chosen on val) added 2026-12-02.
+- The same fix for R3D and WAFFLE, and interim MLSTRUCT-FP results, added 2026-12-03 (`lossscale/SUMMARY.md`).
+- Final MLSTRUCT-FP with the fix and the CubiCasa forgetting check added 2026-12-10.
+- 2026-12-12: header and history reorganised; threshold re-tuning on the fixed models and WAFFLE openings diagnosis / gap-aware score added.

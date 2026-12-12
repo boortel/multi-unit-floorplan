@@ -2,7 +2,7 @@
 
 Numbers: [`SUMMARY.md`](SUMMARY.md) (`kfold_patch/diagnose_waffle_openings.py`, the four "unfrozen, fixed" models,
 `results/lossscale/waffle/lr1e-4/`, every plan scored once by its test split; it reproduces the reported openings
-IoU 40.2 / 45.7 / 40.6 / 40.8 exactly). Examples: [`examples/`](examples/) (image | label: walls grey, doors blue,
+IoU 40.2 / 45.7 / 40.6 / 40.8 exactly). Examples: [`examples/`](examples) (image | label: walls grey, doors blue,
 windows yellow | CAB1 V2M prediction: correct-ish openings blue, false openings red; `kfold_patch/waffle_openings_overlay.py`).
 Label statistics come from a one-off check of `data/waffle/benchmark/segmented_descrete_pngs`.
 

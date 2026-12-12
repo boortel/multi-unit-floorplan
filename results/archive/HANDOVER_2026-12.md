@@ -1,7 +1,9 @@
 # Handover: follow-up work of 2026-12-01 / 02 (before the container rebuild)
 
+> **Archived 2026-12-12.** Historical handover, not maintained. Open work: [`TODO.md`](../../TODO.md); current results: [`OVERVIEW_all_datasets.md`](../OVERVIEW_all_datasets.md), [`COMPARISON_paper_sota.md`](../COMPARISON_paper_sota.md); run index: [`EXPERIMENT_REGISTRY.md`](../EXPERIMENT_REGISTRY.md).
+
 Written 2026-12-02 ~13:30 UTC; updated 2026-12-03 ~13:00 UTC (rerun progress, docs, disk cleanup) and 2026-12-10 (MLSTRUCT-FP final, CubiCasa forgetting check, §4c; R2V image list; second container rebuild).
-**The checklist for after the rebuild is [`TODO.md`](../TODO.md)** (repo root). Covers the "suggested order of work" items 2, 3, 5, 7 and 8 of
+**The checklist for after the rebuild is [`TODO.md`](../../TODO.md)** (repo root). Covers the "suggested order of work" items 2, 3, 5, 7 and 8 of
 `results/COMPARISON_paper_sota.md` §7b, and the retraining with the loss-scale fix that followed.
 **Nothing below is committed yet** (see "Uncommitted files" at the end).
 
@@ -79,7 +81,7 @@ item 5, the REGISTRY (§5e) and `fullres_boundary/SUMMARY.md` §4. The generator
 `kfold_patch/summarize_fullres_boundary.py` was also updated, so regenerating keeps the note.
 
 The official model's val predictions need the PyTorch venv `~/torchvenv`. It lives outside the repo and **will be
-gone after the rebuild**; the recipe is in `results/fullres_boundary/HANDOVER.md`. The predictions it produced
+gone after the rebuild**; the recipe is in `results/archive/HANDOVER_2026-11_fullres_boundary.md`. The predictions it produced
 are already saved in `data/predictions/cubicasa_val/official_cubicasa5k/`.
 
 ## 3. Stopped work (by user request)
@@ -90,7 +92,7 @@ are already saved in `data/predictions/cubicasa_val/official_cubicasa5k/`.
 and all six model dirs are kept (≈ 0.5 GB). §7b item 7 (single-seed loss ablation) stays as a stated limitation.
 
 `train_config.py` now honours `seed` in the config: seed + 1000 × fold. Before this, no training run was seeded.
-The configs are `kfold_patch/loss_ablation/{cab1,cab2}_{auf,full}_s2.py`:
+The configs are `configs/kfold/loss_ablation/{cab1,cab2}_{auf,full}_s2.py`:
 - `auf_s2` = L1, AUF loss only;
 - `full_s2` = L3, the champion config;
 - both use `seed=2`.
@@ -213,7 +215,7 @@ A gap-aware score that forgives the extent of an opening where label and predict
 
 ## 5. What is left to do
 
-(Superseded as a checklist by [`TODO.md`](../TODO.md); kept for detail.)
+(Superseded as a checklist by [`TODO.md`](../../TODO.md); kept for detail.)
 
 1. ~~Replace the interim MLSTRUCT-FP numbers~~ (done 2026-12-10, §4c).
 2. ~~Redo the threshold tuning on the fixed models~~ (done 2026-12-11, REGISTRY §5c): MLSTRUCT-FP (`results/lossscale/mlstruct/lr<chosen>/`) and
@@ -238,7 +240,7 @@ A gap-aware score that forgives the extent of an opening where label and predict
 - 2026-12-10: `nvidia-smi` fails with `Failed to initialize NVML: Unknown Error` (before the rebuild); check the GPUs first.
 - `scripts/run_lossscale_rest.sh` now takes `GPUS="2 3"` (lanes per GPU, one shared queue); `GPU=` still works.
 - Lost on rebuild:
-  - `~/torchvenv`: recreate it with the recipe in `results/fullres_boundary/HANDOVER.md`;
+  - `~/torchvenv`: recreate it with the recipe in `results/archive/HANDOVER_2026-11_fullres_boundary.md`;
   - the Claude memory note `~/.claude/projects/.../memory/followups-2026-12.md`; this file replaces it;
   - the scratchpad helper scripts in `/tmp`, which are no longer needed.
 - Do not edit a bash runner while it is running: bash reads the script by offset.
@@ -261,7 +263,7 @@ A gap-aware score that forgives the extent of an opening where label and predict
   - `kfold_patch/`: `summarize_cvc_lr_es.py`, `summarize_lossscale.py`, `pick_lr_on_val.py`, `room_postproc.py`,
     `eval_finetuned_on_cubicasa.py`, `summarize_finetune_on_cubicasa.py`;
   - `TODO.md`, `docs/R2V_DATA.md`, `docs/r2v_lifull_images.txt` (2026-12-10; `data/r2v/` itself is git-ignored);
-  - configs: `kfold_patch/loss_ablation/*_s2.py` and `generated/*_s2_f*.py`;
-  - results: `results/cvc_lr_es/`, `results/lossscale/`, `results/finetune_on_cubicasa/`, `results/HANDOVER_2026-12.md`, `results/reconstruction/postproc/`,
+  - configs: `configs/kfold/loss_ablation/*_s2.py` and `generated/*_s2_f*.py`;
+  - results: `results/cvc_lr_es/`, `results/lossscale/`, `results/finetune_on_cubicasa/`, `results/archive/HANDOVER_2026-12.md`, `results/reconstruction/postproc/`,
     `results/threshold_tuning/mlstruct/*.json`;
   - logs: `logs/lossscale/`, `logs/cvc_lr_es/`, `logs/lr1e-4/`, `logs/lr3e-5/`, `logs/deleted_models_2026-12-03.txt`, `logs/deleted_2026-12-10.txt`, `logs/finetune_on_cubicasa/`.
